@@ -305,3 +305,10 @@ priority.
     `~/.config/agent-eta/config.json`, settable with `agent-eta config set` and on the widget page *Usage limits*,
     applied by the CLI `percent()` and the widget `percent()` to fractional readings only. The block cutoff keeps
     comparing the whole percent, so a shown `98.97%` against a 99 % cutoff still counts as blocked
+
+56. (proposal) The managed tmux server keeps a dead `SSH_AUTH_SOCK`, measured on 2026-12-01 (ca. 15 Minuten).
+    Started from an SSH session, the server holds that session's forwarded agent socket (`/tmp/ssh-*`) in its
+    global environment, so every later agent session fails ssh and git push with `Permission denied (publickey)`
+    once the connection ends. Both hosts were affected: the notebook's server started 2026-12-01 00:10:12, the
+    desktop's 2026-11-30 23:17:51, and both sockets were gone. Proposal: point it at the host's own agent
+    (`/run/user/1000/openssh_agent`) when the server starts
