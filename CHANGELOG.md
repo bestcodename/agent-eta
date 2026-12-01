@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- TODO #51 and #52 dropped with the JetBrains AI rule of bestcodename/ai; #58 filed (proposal): retire the PhpStorm AI chat support
 - TODO #57 filed (proposal, bug): the JetBrains AI window ignores the binding `available` limit
 - TODO #56 filed (proposal): the managed tmux server keeps a dead `SSH_AUTH_SOCK`
 

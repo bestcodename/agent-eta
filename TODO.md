@@ -233,40 +233,6 @@ priority.
     labels and repeated values across account rows; a blocked row already shows only the bar that ends its block
     since 2.23.0. Inventory every row element first and sort it into
     essential, hover and wide; cover both layouts and hover or focus states with QML tests (ca. 1 hour 30 minutes)
-51. (low) Cover Codex and Junie chats in PhpStorm, requested on 2026-11-19 (ca. 45 Minuten). Claude chats are
-    listed since 2.17.0 and run on the account `jetbrains-ai` since 2.19.0; see `docs/agent-eta.md`, *PhpStorm AI
-    chats*. Open:
-    - **Codex and Junie.** The four `codex:` chats from 2026-11-05 have no rollout under `~/.codex/sessions`, so check
-      where the IDE's Codex keeps them before covering Codex. If it bills the JetBrains AI quota as well, the window
-      `claude/jetbrains-ai` needs a provider-neutral name shared by both. Junie (`~/.junie/instances/`, `history.jsonl`) and the
-      other ACP registry agents stay out until someone uses them. PhpStorm's own records per chat are
-      `~/.config/JetBrains/<IDE>/aia-task-history/<chat uuid>.*`: `.agentsession` holds `<agent>:<session id>`
-      (`acp.registry.claude-acp:<claude session>` or `codex:<thread>`), `.events` is `AUI_EVENTS_V1` plus one base64
-      JSON event per line, `.usage` holds `{"used", "size", "cost"}` of the context window. The format is internal
-      and unversioned; `.unread` stays `true` on dead chats and is no signal
-    - **JetBrains AI is not tied to PhpStorm.** Researched on 2026-11-20 from JetBrains docs, not measured here; no
-      `junie` binary is installed. Junie CLI signs in with the JetBrains account and bills the AI subscription
-      ([quickstart](https://junie.jetbrains.com/docs/junie-cli.html)), with Claude Opus/Sonnet 5.5 among its models
-      ([models](https://junie.jetbrains.com/docs/junie-cli-model-selection.html)). The JetBrains Air app's Claude
-      Agent chat needs JetBrains AI or an API key ([Air](https://www.jetbrains.com/air/ides/)), and every JetBrains
-      IDE shares the quota ([activate agents](https://www.jetbrains.com/help/ai-assistant/activate-agents.html))
-    - **Consequences.** agent-eta reads the quota only from PhpStorm's `idea.log`, so use elsewhere shows late or
-      never. `ide_client()` and bestcodename/ai's usage guard match only `PhpStorm*`. A Junie CLI session is
-      neither listed nor a handoff target
-    - **Proposal.** Install Junie CLI and log in, then measure where it keeps the quota and its sessions. Decide on a
-      provider-neutral `jetbrains-ai` reading, the ACP rule widened to `JetBrains/[^/]+/acp-agents/`, and Junie CLI
-      as a managed CLI and handoff target under the 30-day `handoff` thresholds
-52. (proposal, bug) Flag an orphaned PhpStorm ACP agent that still holds a chat's session (ca. 1 Stunde). A second
-    variant on 2026-11-19 16:17: a `claude-agent-acp` 0.108.1 pair started 45 s before the chat's 0.109.0 pair and
-    stayed idle under `systemd --user` with its own session id, which no `aia-task-history/*.agentsession` and no
-    transcript named. The modal showed it as an extra row `docs-7d`; a SIGTERM to the old node removed it.
-    Detection should also cover a PhpStorm session id that no `.agentsession` names. On
-    2026-11-19 one Claude session id was listed twice, `idle` and `working`. PhpStorm had started a new
-    `claude-agent-acp` for the chat at 12:58, and the old pair (node and `claude`, started 2026-11-18 23:50) lived
-    on under `systemd --user` with no process holding the other end of its stdin or stdout pipes, still keeping the
-    transcript open. A graceful SIGTERM to the old node ended both. Proposal: when two live processes share a
-    session id, mark the one whose ACP node is parented by `systemd --user` and whose stdio pipes have no other
-    holder as `orphaned` in `list` and the widget, and offer the stop as an action rather than doing it
 53. (next) Show per account how many resets of each usage window are left, for Codex and Claude, requested on
     2026-11-19 with raised priority (ca. 45 Minuten). Pure calculation, no history: the resets of a window from
     now up to a horizon are the `k >= 0` with `resets_at + k * minutes * 60 <= horizon`, 0 when `resets_at` lies
@@ -319,3 +285,10 @@ priority.
     5,696,722, so the window shows 0% where only 20.5% remains, and the 97% warning comes far too late. The
     second limit is presumably a budget shared on the company license (`userId=null`); the license admin's AI
     usage page settles it. Proposal: take the share as `1 - available / maximum`, with a test from both lines
+
+58. (proposal) Retire the PhpStorm AI chat support, since no agent runs on JetBrains AI from 01.12.2026 on
+    (ca. 45 Minuten). Remove the account `jetbrains-ai` with the PhpStorm ACP chat listing, the 30-day window
+    `claude/jetbrains-ai` read from `idea.log`, and the agent `jetbrains` of `handoff` and `usage_block`, from
+    `agent-eta`, `agent_eta_limits.py`, the docs, the README and their tests (ca. 95 references in 10 files on
+    01.12.2026). #55, #57 and the JetBrains sentence of #53 go with it. bestcodename/ai#136 comes first, because
+    usage-guard reads that window
