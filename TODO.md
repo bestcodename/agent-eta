@@ -320,3 +320,12 @@ priority.
       none on the destination before placing, through the existing `attach --host`
     - **Prune empty desktops.** `workspace apply --prune` removes destination-only desktops without windows; never
       one holding a window. Tests: SSH viewer annotation, open-then-place, prune skips an occupied desktop
+63. (proposal) Scale the usage cutoff by the number of running or open sessions, requested on 2026-12-01
+    (ca. 45 Minuten). An option, enabled by default, lowers each account's configurable cutoff by a per-session
+    step, such as 3 % per session, so ten open sessions block at 70 % instead of 97 %. Each session then keeps
+    headroom to finish its turn before the window runs out. Needs a floor and a setting for the step
+64. (next, bug) A session that waits out a usage limit through a shell shows as working, not blocked, reported on
+    2026-12-01 (ca. 30 Minuten). Some handoff waits run a background shell (a `sleep` until the reset) and some do
+    not; with the shell the session row reads working while the account is at 100 %. Seen on stefan-notebook with
+    dq8-metal-slime-analysis waiting for the Codex 18:01 and claude@ndcnet.de 18:30 resets. Fix: a session whose
+    only activity is a wait on its own exhausted account counts as blocked
