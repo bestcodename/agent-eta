@@ -298,3 +298,17 @@ priority.
     with `claude-account: no account sri`, because the account is named `sri@ndcom.de`. Proposal: resolve the
     account against `claude-account list` in the dry run too, and accept a unique prefix or the local part of
     the e-mail. Tests: an unknown name fails the dry run, `sri` resolves to `sri@ndcom.de`
+
+62. (proposal) `workspace` sync ignores viewers of remote sessions and never prunes desktops, seen on 2026-12-01
+    (ca. 1 Stunde 25 Minuten). `host-sync desktops desktop --direction pull` from stefan-notebook skipped all four
+    agent Konsoles of stefan-desktop with "No unique destination window", also after `agent-eta attach --host
+    desktop claude:<id>` had opened a notebook viewer for each, because `annotate` only maps local tmux clients and
+    an SSH viewer's Konsole gets no `session`. Five empty ticket desktops on the notebook also stayed, since
+    destination-only desktops are kept by design. Both were finished by hand with `kdotool set_desktop_for_window`
+    and KWin's `removeDesktop`. Proposal:
+    - **Identify SSH viewers.** In `annotate`, map a dedicated Konsole whose single tab runs
+      `ssh … agent-eta attach --host HOST claude:<id>` to that session, so it matches the source's local viewer
+    - **Open missing viewers.** `workspace apply --open-viewers` attaches a viewer for each source session that has
+      none on the destination before placing, through the existing `attach --host`
+    - **Prune empty desktops.** `workspace apply --prune` removes destination-only desktops without windows; never
+      one holding a window. Tests: SSH viewer annotation, open-then-place, prune skips an occupied desktop
