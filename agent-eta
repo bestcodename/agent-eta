@@ -103,6 +103,7 @@ import agent_eta_tmux as tmux_api
 import agent_eta_konsole as konsole_api
 import agent_eta_workspace as workspace_api
 import agent_eta_model as model
+import agent_eta_pace as pace_api
 import agent_eta_remote as remote_api
 from agent_eta_dsh import DSH_LOCK, DSH_LOG, dsh_sessions, dsh_summary, dsh_web_url, is_dsh  # noqa: F401
 from agent_eta_model import (DORMANT_AFTER, DORMANT_SECTION, LABEL_MAX, OVERDUE_MIN, UNKNOWN_TTL, account_note,
@@ -1667,17 +1668,28 @@ def session_json(session):
     return found
 
 
-def cmd_list(args):
-    now = time.time()
-    directory = state_dir()
-    require_process_view(directory)
+def read_usage(now, local=False):
+    """The account store and its accounts and usage rows, as list shows them; `local` leaves out
+    the newer readings of remote peers."""
     store = accounts_api.AccountStore()
     account_data = store.snapshot(claude_usage() + codex_usage(), now)
     # The JetBrains AI quota is no account of the store, which keeps only its own inventory.
     account_data = dict(account_data, usage=list(account_data["usage"]) + jetbrains_usage())
-    if not args.local:
+    if not local:
         account_data = remote_api.shared_usage(account_data, remote_api.read_cache(store), now)
     store.maybe_refresh(os.path.realpath(__file__), now)
+    return store, account_data
+
+
+def cmd_pace(args):
+    return pace_api.pace_action(args, lambda now: read_usage(now)[1]["usage"])
+
+
+def cmd_list(args):
+    now = time.time()
+    directory = state_dir()
+    require_process_view(directory)
+    store, account_data = read_usage(now, args.local)
     # The snapshot also deletes tasks that ended unseen, so --tasks builds it as well.
     result = snapshot(directory, now, usage=account_data["usage"], accounts=account_data["accounts"])
     # Diagnostics also cover a source that has already disappeared from the session list.
@@ -2264,6 +2276,7 @@ def build_parser():
     setter.add_argument("--label")
     accounts_api.add_parser(sub)
     limits_api.add_parser(sub)
+    pace_api.add_parser(sub)
     remote_api.add_parser(sub)
     handoff_api.add_parser(sub)
     konsole_api.add_parser(sub)
@@ -2289,7 +2302,7 @@ def main(argv=None):
                 "set": cmd_set, "turn": cmd_turn, "handoff": cmd_handoff,
                 "account": lambda args: accounts_api.account_action(args, handoff_batch, handoff_inspect, register_launch),
                 "tab": konsole_api.tab_action, "attach": cmd_attach, "viewer-guard": cmd_viewer_guard, "remote": remote_api.remote_action,
-                "account-tabs": cmd_account_tabs, "workspace": cmd_workspace, "config": limits_api.config_action}
+                "account-tabs": cmd_account_tabs, "workspace": cmd_workspace, "config": limits_api.config_action, "pace": cmd_pace}
     try:
         return handlers[args.cmd](args)
     except (StateDirError, AccountError, handoff_api.HandoffError, tmux_api.TmuxError, remote_api.RemoteError,
