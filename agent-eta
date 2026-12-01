@@ -135,7 +135,9 @@ JETBRAINS_LOG_TAIL = 16 * 1024 * 1024
 JETBRAINS_FRESH = 3600
 JETBRAINS_QUOTA = re.compile(
     rb"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d),\d+ .*QuotaManager2Impl - New quota state is: \w+\(quota=JbaiQuota\("
-    rb"[^)]*?current=([\d.]+), maximum=([\d.]+)", re.M)
+    rb"[^)]*?current=([\d.]+), maximum=([\d.]+)"
+    rb"(?:[^\n]*?tariffQuota=Details\([^)]*?available=([\d.]+))?"
+    rb"(?:[^\n]*?topUpQuota=Details\([^)]*?available=([\d.]+))?", re.M)
 JETBRAINS_REFILL = re.compile(
     rb"QuotaManager2Impl - New quota refill state is: Known\(refill=JbaiQuotaRefill\("
     rb"tariff=JbaiQuotaTariff\(amount=[\d.]+, period=(\d+)d\), next=([0-9T:.+\-]+Z?)", re.M)
@@ -1184,7 +1186,8 @@ def last_matches(path, patterns, limit=JETBRAINS_LOG_TAIL, chunk=1024 * 1024):
 def jetbrains_usage(pattern=None, now=None):
     """The JetBrains AI quota as one usage window of the account PhpStorm's AI chats run on, from the
     latest quota and refill lines in the log of the PhpStorm version written last. `current` and
-    `maximum` of the quota cover the monthly tariff and any top-up together. The reading is current
+    `maximum` of the quota cover the monthly tariff and any top-up together, but the `available` of both
+    can be lower than `maximum - current`, so the tighter of the two limits counts. The reading is current
     for JETBRAINS_FRESH seconds and stale after, which the exhaustion estimate needs. Measured on
     PhpStorm 2026.3 on 2026-11-19; the log format is internal, and a missing line yields no window."""
     pattern = pattern or os.path.join(xdg_home("XDG_CACHE_HOME", "~/.cache"), PHPSTORM_LOG)
@@ -1197,7 +1200,11 @@ def jetbrains_usage(pattern=None, now=None):
     seen_at = time.mktime(time.strptime(quota.group(1).decode(), "%Y-%m-%d %H:%M:%S"))
     days = int(refill.group(1)) if refill else 30
     resets_at = parse_stamp(refill.group(2).decode()) if refill else None
-    used = 100.0 * float(quota.group(2)) / float(quota.group(3))
+    maximum, spent = float(quota.group(3)), float(quota.group(2))
+    if quota.group(4) is not None:
+        # A second limit can bind first: on 2026-12-01 nothing was spent, yet only 20.5 % was available.
+        spent = max(spent, maximum - float(quota.group(4)) - float(quota.group(5) or 0))
+    used = 100.0 * spent / maximum
     window = usage_window(agent_label("claude", JETBRAINS_ACCOUNT), days * 1440, used, resets_at, seen_at)
     fresh = (time.time() if now is None else now) - seen_at <= JETBRAINS_FRESH
     return [dict(window, usage_status="current" if fresh else "stale")]

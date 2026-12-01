@@ -115,7 +115,9 @@ listed under the account `jetbrains-ai` as `claude/jetbrains-ai`, and only that 
 usage window `claude/jetbrains-ai` of 30 days, read from the last `QuotaManager2Impl - New quota state is` and
 `New quota refill state is` lines in the `idea.log` of the PhpStorm version written last
 (`$XDG_CACHE_HOME/JetBrains/PhpStorm*/log/`, searched backwards over at most 16 MiB). Its share is `current` over
-`maximum`, which cover the monthly tariff and any top-up together, and it resets at the next refill. PhpStorm's
+`maximum`, which cover the monthly tariff and any top-up together. When the `available` of both is lower than
+`maximum - current`, a second limit binds first, and `maximum - available` counts as spent; on 2026-12-01 nothing
+was spent, yet only 20.5 % was available. The window resets at the next refill. PhpStorm's
 `options/AIAssistantQuotaManager2.xml` is not used, since it was two months stale while the IDE ran. Without a quota
 line in the log there is no window.
 
