@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - TODO #60 filed (proposal): open a headless `codex exec` row as a read-only live view
+- TODO #61 filed (proposal, bug): `agent-eta handoff --dry-run` accepts an unknown Claude account
 
 ## [2.24.1] - 2026-12-01
 

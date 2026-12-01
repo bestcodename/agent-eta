@@ -292,3 +292,9 @@ priority.
     terminal that follows the run's rollout under `~/.codex/sessions/` read-only (messages and tool calls, not raw
     JSON), never `codex resume`, which would join the thread. Tests: the row's target, and the formatter on a
     recorded rollout
+
+61. (proposal, bug) `agent-eta handoff --dry-run` accepts an unknown Claude account, seen on 2026-12-01
+    (ca. 15 Minuten). `--account sri` passed the dry run, and the real run from a timer at 03:31 was refused
+    with `claude-account: no account sri`, because the account is named `sri@ndcom.de`. Proposal: resolve the
+    account against `claude-account list` in the dry run too, and accept a unique prefix or the local part of
+    the e-mail. Tests: an unknown name fails the dry run, `sri` resolves to `sri@ndcom.de`
