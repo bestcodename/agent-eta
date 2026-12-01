@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- TODO #60 filed (proposal): open a headless `codex exec` row as a read-only live view
+
 ## [2.24.1] - 2026-12-01
 
 ### Fixed
