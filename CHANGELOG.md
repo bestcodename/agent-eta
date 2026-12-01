@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- TODO #57 filed (proposal, bug): the JetBrains AI window ignores the binding `available` limit
 - TODO #56 filed (proposal): the managed tmux server keeps a dead `SSH_AUTH_SOCK`
 
 ## [2.24.0] - 2026-11-21
