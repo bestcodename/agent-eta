@@ -312,3 +312,10 @@ priority.
     once the connection ends. Both hosts were affected: the notebook's server started 2026-12-01 00:10:12, the
     desktop's 2026-11-30 23:17:51, and both sockets were gone. Proposal: point it at the host's own agent
     (`/run/user/1000/openssh_agent`) when the server starts
+57. (proposal, bug) The JetBrains AI window ignores the binding limit, measured on 2026-12-01 (ca. 25 Minuten).
+    The share is `current / maximum` of `tariffQuota`, but `available` can be lower than `maximum - current`.
+    In `idea.log` on stefan-notebook both always summed to the maximum until 2026-11-20 (27,513,623 used plus
+    286,377 available of 27,800,000). After the reset of 2026-12-01 `current` is 0 while `available` is
+    5,696,722, so the window shows 0% where only 20.5% remains, and the 97% warning comes far too late. The
+    second limit is presumably a budget shared on the company license (`userId=null`); the license admin's AI
+    usage page settles it. Proposal: take the share as `1 - available / maximum`, with a test from both lines
