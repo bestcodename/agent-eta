@@ -206,7 +206,7 @@ priority.
 44. (low, proposal) Show the source host of shared Claude usage in the account tooltip. Version 2.14.1
     selects newer peer readings for the same authenticated identity; source attribution is not displayed yet.
     Preserve the native reading timestamp and local account actions (ca. 30 Minuten)
-47. (proposal) An `agent-eta add` reminder stays with a session that moved or was continued under a new ID, as a
+47. (next, bug) An `agent-eta add` reminder stays with a session that moved or was continued under a new ID, as a
     grey `unknown` task-only row under the old name, while the continuation sinks to Dormant without it. On
     2026-11-17 the desktop listed `unknown … claude migrate-sri-servers-proxmox` at 18:55 after an account move. At
     22:15 the notebook listed reminder `add-ff9d1cc5` (vm104 balloon reboot, due 09:45) as `stefanr-98`, bound to
@@ -215,7 +215,15 @@ priority.
     continuation's transcript holds all 868 entry `uuid`s of the old one but no lineage key, and rewrites
     `sessionId`. Proposal: for a reminder whose session has no live process, look for a live Claude session whose
     transcript contains the old transcript's last `uuid` and re-own the reminder to it. `agent-eta handoff` and
-    `account-tabs` re-own directly, and a host move carries reminders in the tabs file (ca. 1 Stunde 15 Minuten)
+    `account-tabs` re-own directly, and a host move carries reminders in the tabs file (ca. 1 Stunde 15 Minuten).
+    Seen twice on 2026-12-01 and raised to next. The second case was a file handover, which no transcript match
+    covers. The coordinator `962753d2` (`stefanr-39`, claude@ndcnet.de, pid 684572) wrote a handover file and
+    launched a fresh session on sri@ndcom.de with `agent-eta account launch`, then ended. Its Codex queue reminder
+    `add-7772ec47` kept a grey `unknown` row under `stefanr-39` (`gate_reason` "it has no running session"), and
+    `agent-eta set` has no owner option, so the new session could only `done` and re-`add` it. Fix first, before
+    the transcript match: render a reminder whose owner has no live process as its own row under its label, marked
+    as orphaned, and add `agent-eta adopt <id>` that moves it to the calling session, documented for handover
+    files (ca. 55 Minuten)
 48. (low, proposal) Split `agent-eta`, which is past the 2000-line refactor mark, by moving the Claude and Codex
     collectors into `agent_eta_collect.py` (ca. 1 Stunde)
 49. (proposal) Show a plan completion meter with the percentage and completed step count in each applicable
