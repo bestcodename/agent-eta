@@ -285,3 +285,10 @@ priority.
     `opened: True` from `attach()` where they expect `False`, with `TERM=dumb`, no tty and tmux 3.7c. The same
     four fail on a clean `a12f956`, while CI passed on that commit. Find the environment dependency and make the
     tests independent of it
+
+60. (proposal) Open a headless `codex exec` row as a read-only live view, requested on 2026-12-01
+    (ca. 45 Minuten). On stefan-notebook six `codex exec` runs from systemd timers and `run-queue.sh` were listed
+    as `working`, but they have no tty and no window, so *Open* has no target. Proposal: for such a row, open a
+    terminal that follows the run's rollout under `~/.codex/sessions/` read-only (messages and tool calls, not raw
+    JSON), never `codex resume`, which would join the thread. Tests: the row's target, and the formatter on a
+    recorded rollout
