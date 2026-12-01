@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.25.0] - 2026-12-01
+
+### Added
+
+- `agent-eta pace ACCOUNT [--wait]`: exit 0 while no usage window of the account runs ahead of its tick
+
 ### Changed
 
 - TODO #60 filed (proposal): open a headless `codex exec` row as a read-only live view

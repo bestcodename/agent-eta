@@ -665,6 +665,21 @@ agent-eta config set handoff.agents.codex=default
 The widget's settings page *Usage limits* runs the same commands. `codex_handoff`, the Codex trigger's setting before
 2.23.0, is no longer read.
 
+### Pace gate
+
+`agent-eta pace ACCOUNT` checks every usage window of one `account_id` of `list --json`, such as `codex` or
+`claude:me@example.org`, against its tick, the share of the window that has passed. It exits 0 when no window's
+usage runs ahead of its tick, 1 when one does, and 2 without a reading. Each window prints one line, and an ahead
+one names when the tick reaches its usage, its reset at 100 %. A reading of a window that has reset since counts
+as on pace. `--wait` sleeps until a minute past the latest catch-up, reads again and exits 0 once every window is
+on pace, so a batch runner that calls it before each run spends a quota no faster than time passes:
+
+```sh
+while agent-eta pace codex --wait; do
+    run_next_task || break
+done
+```
+
 ## Install
 
 ```sh

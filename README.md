@@ -70,6 +70,7 @@ agent-eta set <id> --eta 30m       # a revised ETA replaces the old one
 agent-eta done <id>
 agent-eta turn --eta 20m --label "Long refactor"
 agent-eta list --json --all        # what the widget reads, contract schema 1
+agent-eta pace codex --wait        # sleep until no usage window runs ahead of its tick
 agent-eta account launch claude:NAME --directory /trusted/project
 agent-eta account launch claude:NAME --cli --model opus --effort max --permission-mode plan --prompt 'Review this project'
 agent-eta account launch codex --cli --directory /trusted/project
