@@ -1490,9 +1490,9 @@ class JetBrainsUsage(unittest.TestCase):
     """The JetBrains AI quota comes from PhpStorm's log as one 30-day window."""
 
     QUOTA = ("2026-11-19 13:10:40,691 [48630787]   INFO - #c.i.m.l.c.q.QuotaManager2Impl - New quota state is: "
-             "Available(quota=JbaiQuota(license=L, current=%s, maximum=27800000, quotaID=JbaiQuotaId(quotaId=Q, "
-             "userId=null), until=2027-09-30T23:59:59.999Z, tariffQuota=Details(current=1, maximum=2, available=1), "
-             "topUpQuota=Details(current=0, maximum=0, available=0)))\n")
+             "Available(quota=JbaiQuota(license=L, current=%(current)s, maximum=27800000, quotaID=JbaiQuotaId("
+             "quotaId=Q, userId=null), until=2027-09-30T23:59:59.999Z, tariffQuota=Details(current=%(current)s, "
+             "maximum=27800000, available=%(available)s), topUpQuota=Details(current=0, maximum=0, available=0)))\n")
     REFILL = ("2026-11-19 13:10:19,728 [48609824]   INFO - #c.i.m.l.c.q.QuotaManager2Impl - New quota refill state is: "
               "Known(refill=JbaiQuotaRefill(tariff=JbaiQuotaTariff(amount=27800000, period=30d), "
               "next=2026-11-30T23:59:59.999Z, last=2026-11-01T00:00:00Z))\n")
@@ -1504,9 +1504,15 @@ class JetBrainsUsage(unittest.TestCase):
         self.log.parent.mkdir(parents=True)
         self.pattern = str(pathlib.Path(self.tmp.name) / "PhpStorm*" / "log" / "idea.log")
 
+    def quota(self, current, available=None):
+        """A quota line; `available` defaults to what `current` leaves of the maximum."""
+        if available is None:
+            available = 27800000 - int(current)
+        return self.QUOTA % {"current": current, "available": available}
+
     def test_the_latest_quota_and_refill_make_one_window(self):
         noise = "2026-11-19 13:00:00,000 [1]   INFO - #c.i.Other - line\n" * 50
-        self.log.write_text(self.REFILL + noise + self.QUOTA % "1000000" + noise + self.QUOTA % "13900000" + noise)
+        self.log.write_text(self.REFILL + noise + self.quota("1000000") + noise + self.quota("13900000") + noise)
         stamp = time.mktime(time.strptime("2026-11-19 13:10:40", "%Y-%m-%d %H:%M:%S"))
         [window] = eta.jetbrains_usage(self.pattern, now=stamp + 3600)
         self.assertEqual(window, {"agent": "claude/jetbrains-ai", "minutes": 43200, "used": 50.0,
@@ -1518,7 +1524,7 @@ class JetBrainsUsage(unittest.TestCase):
 
     def test_lines_split_across_chunks_are_still_found(self):
         noise = "x" * 37 + "\n"
-        self.log.write_text(noise * 30 + self.REFILL + noise * 30 + self.QUOTA % "2780000" + noise * 30)
+        self.log.write_text(noise * 30 + self.REFILL + noise * 30 + self.quota("2780000") + noise * 30)
         quota, refill = eta.last_matches(str(self.log), (eta.JETBRAINS_QUOTA, eta.JETBRAINS_REFILL), chunk=64)
         self.assertEqual((quota.group(2), refill.group(1)), (b"2780000", b"30"))
 
@@ -1528,9 +1534,21 @@ class JetBrainsUsage(unittest.TestCase):
         self.assertEqual(eta.jetbrains_usage(self.pattern), [])
 
     def test_a_quota_without_refill_has_no_reset(self):
-        self.log.write_text(self.QUOTA % "2780000")
+        self.log.write_text(self.quota("2780000"))
         [window] = eta.jetbrains_usage(self.pattern)
         self.assertEqual((window["minutes"], window["used"], window["resets_at"]), (43200, 10.0, None))
+
+
+    def test_a_lower_available_binds_over_current(self):
+        # idea.log on stefan-notebook on 2026-12-01: nothing spent since the refill, yet only 20.5 % available.
+        self.log.write_text(self.quota("0", "5696721.715"))
+        [window] = eta.jetbrains_usage(self.pattern)
+        self.assertAlmostEqual(window["used"], 79.508, places=3)
+
+    def test_a_quota_line_without_details_takes_current(self):
+        self.log.write_text(self.quota("2780000").split(", tariffQuota=")[0] + ")))\n")
+        [window] = eta.jetbrains_usage(self.pattern)
+        self.assertEqual(window["used"], 10.0)
 
 
 class HandoffInspect(unittest.TestCase):

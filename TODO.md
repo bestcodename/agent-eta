@@ -278,17 +278,10 @@ priority.
     once the connection ends. Both hosts were affected: the notebook's server started 2026-12-01 00:10:12, the
     desktop's 2026-11-30 23:17:51, and both sockets were gone. Proposal: point it at the host's own agent
     (`/run/user/1000/openssh_agent`) when the server starts
-57. (proposal, bug) The JetBrains AI window ignores the binding limit, measured on 2026-12-01 (ca. 25 Minuten).
-    The share is `current / maximum` of `tariffQuota`, but `available` can be lower than `maximum - current`.
-    In `idea.log` on stefan-notebook both always summed to the maximum until 2026-11-20 (27,513,623 used plus
-    286,377 available of 27,800,000). After the reset of 2026-12-01 `current` is 0 while `available` is
-    5,696,722, so the window shows 0% where only 20.5% remains, and the 97% warning comes far too late. The
-    second limit is presumably a budget shared on the company license (`userId=null`); the license admin's AI
-    usage page settles it. Proposal: take the share as `1 - available / maximum`, with a test from both lines
 
-58. (proposal) Retire the PhpStorm AI chat support, since no agent runs on JetBrains AI from 01.12.2026 on
-    (ca. 45 Minuten). Remove the account `jetbrains-ai` with the PhpStorm ACP chat listing, the 30-day window
-    `claude/jetbrains-ai` read from `idea.log`, and the agent `jetbrains` of `handoff` and `usage_block`, from
-    `agent-eta`, `agent_eta_limits.py`, the docs, the README and their tests (ca. 95 references in 10 files on
-    01.12.2026). #55, #57 and the JetBrains sentence of #53 go with it. bestcodename/ai#136 comes first, because
-    usage-guard reads that window
+59. (proposal, test) Four tmux tests fail when the suite runs over SSH on stefan-notebook, seen on 2026-12-01
+    (ca. 25 Minuten). `test_tmux.ServerUnit` (three viewer tests) and
+    `test_handoff_e2e.ManagedHandoff.test_completed_handoff_survives_controller_exit_and_viewer_detachment` get
+    `opened: True` from `attach()` where they expect `False`, with `TERM=dumb`, no tty and tmux 3.7c. The same
+    four fail on a clean `a12f956`, while CI passed on that commit. Find the environment dependency and make the
+    tests independent of it
