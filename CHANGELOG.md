@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - TODO #60 filed (proposal): open a headless `codex exec` row as a read-only live view
 - TODO #61 filed (proposal, bug): `agent-eta handoff --dry-run` accepts an unknown Claude account
 - TODO #62 filed (proposal): `workspace` sync ignores viewers of remote sessions and never prunes desktops
+- TODO #47 raised to next, bug: a second case on 2026-12-01 after a file handover, with an orphan row and `adopt` as the first fix
 
 ## [2.24.1] - 2026-12-01
 
