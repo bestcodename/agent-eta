@@ -52,6 +52,19 @@ class Check(unittest.TestCase):
         self.assertIsNone(wait_until)
 
 
+    def test_only_the_named_window_counts(self):
+        windows = [window(300, 40, 4 * HOUR), window(10080, 1, 166 * HOUR)]
+        state, _, lines = pace.check(windows, "codex", NOW, {"7d"})
+        self.assertEqual(state, pace.EXIT_ON_PACE)
+        self.assertEqual(len(lines), 1)
+        state, _, _ = pace.check(windows, "codex", NOW, {"5h"})
+        self.assertEqual(state, pace.EXIT_AHEAD)
+
+    def test_an_unknown_window_name_is_no_reading(self):
+        state, _, _ = pace.check([window(300, 40, 4 * HOUR)], "codex", NOW, {"31d"})
+        self.assertEqual(state, pace.EXIT_NO_READING)
+
+
 class Action(unittest.TestCase):
     def run_action(self, wait, readings):
         clock = {"now": NOW}
@@ -61,7 +74,7 @@ class Action(unittest.TestCase):
             slept.append(seconds)
             clock["now"] += seconds
 
-        args = argparse.Namespace(account="codex", wait=wait)
+        args = argparse.Namespace(account="codex", wait=wait, window=None)
         out = io.StringIO()
         state = pace.pace_action(args, lambda now: readings(now), clock=lambda: clock["now"], sleep=sleep, out=out)
         return state, slept, out.getvalue()

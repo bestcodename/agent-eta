@@ -42,12 +42,15 @@ def window_tick(window, now):
     return used, elapsed, catch_up
 
 
-def check(windows, account, now):
-    """Return (state, wait_until, lines) for every window of `account`.
+def check(windows, account, now, only=None):
+    """Return (state, wait_until, lines) for every window of `account`, or only those named in `only`
+    (such as {"5h"}) when it is given.
 
     `state` is EXIT_ON_PACE, EXIT_AHEAD or EXIT_NO_READING. `wait_until` is the latest catch-up
     of the windows that run ahead, or None. `lines` describe each window for the user."""
     own = sorted((w for w in windows if w.get("account_id") == account), key=lambda w: w["minutes"])
+    if only:
+        own = [w for w in own if window_name(w["minutes"]) in only]
     if not own:
         return EXIT_NO_READING, None, ["%s: no usage reading" % account]
     lines = []
@@ -72,13 +75,15 @@ def add_parser(sub):
     parser = sub.add_parser("pace", help="exit 0 when an account's usage is at or below the tick of every window")
     parser.add_argument("account", help="the account_id of list --json, e.g. codex or claude:me@example.org")
     parser.add_argument("--wait", action="store_true", help="sleep until every window is on pace, then exit 0")
+    parser.add_argument("--window", action="append", metavar="NAME",
+                        help="check only this window, as the list names it (5h, 7d); repeatable")
 
 
 def pace_action(args, read_windows, clock=time.time, sleep=time.sleep, out=sys.stdout):
     """Run `agent-eta pace`. `read_windows(now)` returns the usage rows list --json shows."""
     while True:
         now = clock()
-        state, wait_until, lines = check(read_windows(now), args.account, now)
+        state, wait_until, lines = check(read_windows(now), args.account, now, set(getattr(args, "window", None) or []))
         for line in lines:
             print(line, file=out)
         if state != EXIT_AHEAD or not args.wait:

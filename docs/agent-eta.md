@@ -672,10 +672,11 @@ The widget's settings page *Usage limits* runs the same commands. `codex_handoff
 usage runs ahead of its tick, 1 when one does, and 2 without a reading. Each window prints one line, and an ahead
 one names when the tick reaches its usage, its reset at 100 %. A reading of a window that has reset since counts
 as on pace. `--wait` sleeps until a minute past the latest catch-up, reads again and exits 0 once every window is
-on pace, so a batch runner that calls it before each run spends a quota no faster than time passes:
+on pace, so a batch runner that calls it before each run spends a quota no faster than time passes. `--window 5h`
+(repeatable) checks only the named windows, so a long window that ran ahead does not hold the batch for days:
 
 ```sh
-while agent-eta pace codex --wait; do
+while agent-eta pace codex --window 5h --wait; do
     run_next_task || break
 done
 ```
