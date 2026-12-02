@@ -71,6 +71,7 @@ agent-eta done <id>
 agent-eta turn --eta 20m --label "Long refactor"
 agent-eta list --json --all        # what the widget reads, contract schema 1
 agent-eta pace codex --wait        # sleep until no usage window runs ahead of its tick
+agent-eta pace codex --window 5h   # check only the 5h window
 agent-eta account launch claude:NAME --directory /trusted/project
 agent-eta account launch claude:NAME --cli --model opus --effort max --permission-mode plan --prompt 'Review this project'
 agent-eta account launch codex --cli --directory /trusted/project
