@@ -329,3 +329,11 @@ priority.
     not; with the shell the session row reads working while the account is at 100 %. Seen on stefan-notebook with
     dq8-metal-slime-analysis waiting for the Codex 18:01 and claude@ndcnet.de 18:30 resets. Fix: a session whose
     only activity is a wait on its own exhausted account counts as blocked
+65. (proposal) Let `account launch` place the new session on a named KDE virtual desktop, requested on 2026-12-02
+    (ca. 25 Minuten). A `--desktop NAME` option creates the desktop or reuses one of that name, and moves the
+    viewer there. On 2026-12-02 the Nivona review's viewer opened as a tab in an existing Konsole on desktop 1, so
+    it could not be moved without moving other sessions; `attach --json` reported the PIDs but no window id
+66. (proposal) A pace mode that keeps the 5h window at its tick and spreads the rest of the 7d window over the 5h
+    windows left until its reset, including a last one, requested on 2026-12-02 (ca. 30 Minuten). Today `pace` blocks
+    as soon as 7d is ahead of its tick, which halts all work for days once 7d ran ahead. Budget:
+    7d allowed = used at start + (100 − used at start) × elapsed / remaining; option on `pace`, e.g. `--spread-7d`
