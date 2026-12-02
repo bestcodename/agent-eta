@@ -337,3 +337,8 @@ priority.
     windows left until its reset, including a last one, requested on 2026-12-02 (ca. 30 Minuten). Today `pace` blocks
     as soon as 7d is ahead of its tick, which halts all work for days once 7d ran ahead. Budget:
     7d allowed = used at start + (100 − used at start) × elapsed / remaining; option on `pace`, e.g. `--spread-7d`
+67. (proposal) A pace gate across accounts that follows the next account to unblock, requested on 2026-12-02
+    (ca. 30 Minuten). `agent-eta pace claude --window 5h` checks every Claude account, exits 0 naming the account
+    whose 5h window is on pace, and with `--wait` sleeps until the first one catches up or resets. A session or batch
+    then moves there by handoff. Global rule "A paced Claude session follows the 5h pace of the next account to
+    unblock" in bestcodename/ai `claude/CLAUDE.md`
