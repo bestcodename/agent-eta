@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - TODO 67, pace gate across accounts
+- TODO 68, launch into an untrusted folder
 
 ## [2.26.0] - 2026-12-02
 

@@ -342,3 +342,10 @@ priority.
     whose 5h window is on pace, and with `--wait` sleeps until the first one catches up or resets. A session or batch
     then moves there by handoff. Global rule "A paced Claude session follows the 5h pace of the next account to
     unblock" in bestcodename/ai `claude/CLAUDE.md`
+68. (proposal) `account launch` into a folder the Claude account has not trusted dies silently, found on 2026-12-08
+    (ca. 25 Minuten). Claude stops at its trust dialog with „No, exit“ preselected, the pane exited within a
+    second with status 0 and the pane-died hook closed the viewer, so the launch printed nothing and left no record
+    (sri@ndcom.de, `~/PhpstormProjects/ndcom/intern/ndcnet-portal`, 14:18:12; a trusted parent such as `~` does not
+    cover the folder). Check `projects[<dir>].hasTrustDialogAccepted` in the account's `.claude.json` before the
+    launch and refuse with "trust <dir> first: start claude there and answer the dialog", or keep the pane and
+    report its exit during the first seconds
