@@ -303,16 +303,22 @@ The first due listing schedules one background refresh. Refresh attempts are lim
 and an inherited file lock keeps every widget instance on the same worker. Native probes share a 30-second overall
 budget. Codex uses `account/read` and `account/rateLimits/read` through its private stdio app-server without starting
 or resuming a thread. Claude authentication uses `claude-account run NAME auth status --json`; Claude usage still
-comes from the status-line recorder. The native clients handle credentials; the helpers never open credential files.
+comes from the status-line recorder. The native clients handle credentials. The helpers read only the
+`claudeAiOauth.accountUuid` key of a registered directory's `.credentials.json`, never a token.
 API-key authentication remains authenticated even when subscription usage is unavailable.
 
 Readings older than five minutes, readings past a recorded reset and readings retained after refresh failure are
 marked stale. A past reset makes the effective usage unknown, never zero. Authentication failures become unknown,
 not logged out. Confirmed logout clears usage but keeps the account row. An identity change clears prior readings.
 Claude's logged-in identity differing from its registration is reported as a mismatch, and the account keeps its
-readings. The status line records them per config directory, so they belong to the login stored there, while the
-email that `auth status` compares is a cached profile copy in the global state file. On 2026-10-15 that copy in
-`~/.claude.json` named the other registered account while the stored login was still the registered one. A window-ending notification
+readings. The status line records them per config directory, so they belong to the login stored there. The email
+that `auth status` returns is a cached profile copy in the global state file, which the Claude desktop app overwrites
+with its own signed-in account (measured 2026-10-15 and 2026-12-10). A registered account's identity therefore comes
+from `claude-account whoami NAME --json`, the owner of the CLI token; an `unverified` owner claims no mismatch.
+
+A desktop app session lives in `~/.claude/sessions` whatever account the app signed in with. Its process names that
+account in `CLAUDE_CODE_ACCOUNT_UUID`, so the session is labelled with the registered account whose CLI token has
+that uuid, and keeps the directory's account when none has. A window-ending notification
 with no fresh reading says that a reading is pending rather than promising unused quota.
 
 ### Account actions and preferences

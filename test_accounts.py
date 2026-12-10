@@ -510,11 +510,35 @@ class NativeProviders(Isolated):
             providers.claude_read(self.store.find("claude:default"))
         self.assertNotIn("PRIVATE-MARKER", str(caught.exception))
 
-    def test_claude_status_reports_a_mismatched_registered_identity(self):
+
+    def whoami_stub(self, whoami):
+        """A claude-account that reports a logged-in desktop identity and answers whoami with `whoami`."""
+        self.binary("import json,sys\n"
+                    "if sys.argv[1] == 'whoami':\n"
+                    "    print(%r)\n"
+                    "else:\n"
+                    "    print(json.dumps({'loggedIn':True,'email':'desktop@example.org'}))\n" % whoami,
+                    "AGENT_ETA_CLAUDE_ACCOUNT_BIN")
+
+    def test_claude_status_trusts_the_token_owner_over_a_desktop_overwrite(self):
         self.registered()
-        self.binary("import json\nprint(json.dumps({'loggedIn':True,'email':'other@example.org'}))\n", "AGENT_ETA_CLAUDE_ACCOUNT_BIN")
+        self.whoami_stub(json.dumps({"email": "work@example.org", "source": "token"}))
+        result = providers.claude_read(self.store.find("claude:work"))
+        self.assertEqual(result["auth_state"], "authenticated")
+        self.assertEqual(result["identity"], providers.identity("work@example.org"))
+
+    def test_claude_status_reports_a_real_other_token_owner(self):
+        self.registered()
+        self.whoami_stub(json.dumps({"email": "other@example.org", "source": "token"}))
         self.assertEqual(providers.claude_read(self.store.find("claude:work"))["auth_state"], "mismatch")
 
+    def test_claude_status_claims_no_mismatch_when_the_owner_is_unverified(self):
+        self.registered()
+        self.whoami_stub(json.dumps({"email": None, "source": "unverified"}))
+        result = providers.claude_read(self.store.find("claude:work"))
+        self.assertEqual((result["auth_state"], result["identity"]), ("authenticated", None))
+        self.whoami_stub("not json")
+        self.assertEqual(providers.claude_read(self.store.find("claude:work"))["auth_state"], "authenticated")
 
 if __name__ == "__main__":
     unittest.main()

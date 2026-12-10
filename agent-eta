@@ -796,7 +796,7 @@ def account_sessions(account, directory):
         found.append({
             "agent": "claude",
             # A PhpStorm AI chat shares the config directory but bills the JetBrains AI quota.
-            "account": JETBRAINS_ACCOUNT if client == "phpstorm" else account,
+            "account": JETBRAINS_ACCOUNT if client == "phpstorm" else host_account(pid, account),
             "id": record.get("sessionId"),
             "pid": pid,
             "name": claude_name(record),
@@ -816,14 +816,33 @@ def account_sessions(account, directory):
 LAUNCH_GRACE = 5
 
 
-def process_account(pid):
-    """The Claude account whose directory the process runs with, by its CLAUDE_CONFIG_DIR."""
+def process_environ(pid):
+    """The environment of a process as a bytes dict, empty when /proc no longer has it."""
     try:
         with open("/proc/%d/environ" % pid, "rb") as handle:
-            pairs = [item.split(b"=", 1) for item in handle.read().split(b"\0") if b"=" in item]
+            return dict(item.split(b"=", 1) for item in handle.read().split(b"\0") if b"=" in item)
     except OSError:
-        return None
-    configured = dict(pairs).get(b"CLAUDE_CONFIG_DIR")
+        return {}
+
+
+def host_account(pid, account):
+    """The registered account a host such as the Claude desktop app runs the session as. The app keeps
+    the session in ~/.claude whatever account it signed in with and names that account's uuid in
+    CLAUDE_CODE_ACCOUNT_UUID; the registered directory whose CLI token has that uuid is the account.
+    Without the variable, or without a matching directory, the directory's own account stays."""
+    host = process_environ(pid).get(b"CLAUDE_CODE_ACCOUNT_UUID")
+    if not host:
+        return account
+    for name, directory in claude_accounts():
+        oauth = (read_json(os.path.join(directory, ".credentials.json")) or {}).get("claudeAiOauth")
+        if isinstance(oauth, dict) and oauth.get("accountUuid") == os.fsdecode(host):
+            return name
+    return account
+
+
+def process_account(pid):
+    """The Claude account whose directory the process runs with, by its CLAUDE_CONFIG_DIR."""
+    configured = process_environ(pid).get(b"CLAUDE_CONFIG_DIR")
     directory = os.path.realpath(os.fsdecode(configured) if configured else os.path.expanduser("~/.claude"))
     return next((account for account, home in claude_accounts() if os.path.realpath(home) == directory), None)
 
