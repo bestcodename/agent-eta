@@ -9,25 +9,38 @@ priority.
 2. (low) Match a Codex task to its process through `CODEX_THREAD_ID` in `/proc/*/environ`. Only worth it if Codex
    entries whose process ended unpolled stay listed until they expire often enough to mislead, see
    [docs/agent-eta.md](docs/agent-eta.md) "Limits" (ca. 1 Stunde 30 Minuten)
-3. (proposal) Offer the Agent ETA modal as a web app, requested on 2026-11-20 (ca. 8 Stunden). It should stay open
-   in a maximized Firefox window and also reach the phone browser and the other workstation. Proposal:
-   - **Server.** `agent-eta serve` on every workstation renders the same data as the modal from `list --json`,
-     with live updates, and installs as a `systemd --user` unit through `install.sh`; feature parity with the
-     modal, including the declutter rules of #50
-   - **Peers instead of a central server.** Each host stays the source of its own sessions, so instances only
-     pull each other and need no replication. Today `remote add` already pulls `agent-eta list --json --local`
-     over SSH with an 8 second timeout and a 60 second cache; add HTTP between instances as a second transport
-     for the same merge, so every instance shows every host's rows. The only shared state worth syncing is
-     notification acknowledgement and dismissal, so check first whether the dedupe keys already suffice
-   - **Server-only instance.** An instance on a host without agents that only pulls its peers, for example on a
-     VPS, works as an optional aggregator without being required
-   - **Phone and access.** Bind to localhost and a private network such as WireGuard or Tailscale only, never a
-     public port, and require a token or client certificate. Actions that need a terminal, such as attach, stay
-     on the desktop at first; the phone gets read-only rows plus overdue notifications through the browser's
-     Web Push (the phone notification part of the former item, ca. 1 Stunde included)
-   - **Open.** Framework choice (the repository is Python, so check the standard library's `http.server` plus
-     Server-Sent Events against a small maintained framework), the auth scheme, and whether the plasmoid later
-     becomes a thin client of the local server
+3. (medium to high, proposal) Add a web server and chat UI for Agent ETA. The original web modal was requested on
+   2026-11-20. Re-estimate the expanded scope before implementation.
+   - **Server and peers.** Add `agent-eta serve` on each workstation and install it as a `systemd --user` unit
+     through `install.sh`. Provide live modal data from `list --json`, with modal parity including the declutter
+     rules in #50. Each host owns its sessions. Add HTTP peer pulls alongside the existing SSH transport
+     (`agent-eta list --json --local`, 8-second timeout, 60-second cache) so each instance can show all hosts.
+     A server-only instance, for example on a VPS, can aggregate peers. Check whether existing dedupe keys
+     suffice before synchronizing notification acknowledgements and dismissals.
+   - **Session placement.** Support moving running sessions between hosts through the existing Agent ETA
+     handoff workflow where supported. Transfer ownership on successful handoff. Allow a default starting
+     host or an ordered list of preferred starting hosts for new sessions.
+   - **KDE Plasma integration.** Integrate with the existing Plasma UI and optionally expose matching CLI
+     entry points. Make the Agent ETA Plasma view available as both a full-screen web page and a side panel
+     on the chat page.
+   - **Chat workspace.** Use familiar multi-agent harness patterns with a chat page and chat tabs. Group
+     related chats, including subagents, in the tab list or present them as a tree. Allow users to create
+     folders, move and reorder tabs, and start new chats from controls in the tab list.
+   - **Scoped view.** Provide a direct view pinned to one session, or, requested on 2026-12-10, to a
+     selected set of sessions or to a filter such as folders, projects or other criteria. A view with more
+     than one session shows tabs like the main window, limited to its scope; a single-session view keeps no
+     tab list or in-view session switching. Support opening it beside the related Jira ticket in Firefox on a dedicated KDE
+     virtual desktop, as with a Konsole window running Codex or Claude. Consider opening both views
+     automatically when creating the virtual desktop.
+   - **Access.** Serve the UI on localhost and a private network such as WireGuard or Tailscale. Require
+     a token or client certificate. Support maximized Firefox on the desktop, access from the other
+     workstation, and read-only phone access initially. Keep terminal actions such as attach on desktop.
+   - **Phone notifications (low to medium).** Add overdue notifications through browser Web Push as a
+     separately prioritized follow-up.
+   - **Preferred stack to evaluate.** Check the documented optimized Symfony setup. Evaluate Symfony with
+     Twig, Symfony UX Turbo and Stimulus, and FrankenPHP workers for the web layer, using the existing Python
+     Agent ETA interfaces for session operations. Confirm the live update transport, authentication scheme,
+     and whether the plasmoid should later use the local server as a thin client.
 4. (low) Show a turn that ends with a question in plain text as waiting rather than idle. Neither agent marks such a
    turn, so the candidate is a `Stop` hook that reads the last assistant message from `transcript_path` and checks
    whether it ends with a question mark. It is a heuristic and was left out of 0.62.0 on purpose (ca. 1 Stunde)
@@ -349,3 +362,20 @@ priority.
     cover the folder). Check `projects[<dir>].hasTrustDialogAccepted` in the account's `.claude.json` before the
     launch and refuse with "trust <dir> first: start claude there and answer the dialog", or keep the pane and
     report its exit during the first seconds
+69. (proposal) Review turn-completion bell configuration for Agent ETA launches and viewers. On
+    stefan-notebook, an already-running direct Codex CLI session continued to produce a turn-end
+    bell after `[tui] notifications = false` was saved. The local workaround applied
+    `konsoleprofile 'BellMode=3'` to that Konsole tab. Compare direct Codex, managed tmux sessions,
+    and local or SSH Konsole viewers to determine which layer produces or forwards the bell.
+    If Agent ETA needs a setting, make it configurable per launch or viewer and document its
+    interaction with client notification settings. Verify turn completion, permission prompts,
+    and question alerts separately on existing and new viewers.
+
+70. (next, proposal) Log every ended ETA entry as estimate against actual, requested on 2026-12-09, to calibrate
+    future ETAs (ca. 45 Minuten). The report lives in `estimate` of bestcodename/ai (its item 115). Today `--eta` is a
+    free value, `estimate` is never called, and `cmd_set` overwrites `due`, so the first estimate is lost.
+    1. **Entry.** `make_entry` stores `eta_initial`; `cmd_set` increments `revisions`.
+    2. **Log.** One helper replaces the entry `remove()` calls (`done`, `run`, `turn`, hook ends, dead-holder
+       cleanup) and appends a JSONL line with label, source, agent, cwd, `eta_initial`, last ETA, actual seconds,
+       revisions and end reason (`done`, `exit`, `holder-gone`) to `$XDG_STATE_HOME/agent-eta/history.jsonl`.
+    3. Tests per removal path, docs in [docs/agent-eta.md](docs/agent-eta.md).
