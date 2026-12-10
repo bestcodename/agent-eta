@@ -34,12 +34,15 @@ class Isolated(unittest.TestCase):
         self.addCleanup(self.env.stop)
         self.store = accounts.AccountStore()
 
-    def registered(self, names=("work", "private")):
+    def registered(self, names=("work", "private"), private=()):
+        """Register `names`, those in `private` as claude-account add --private does."""
         items = []
         for name in names:
             directory = self.root / ("claude-" + name)
             directory.mkdir(exist_ok=True)
             items.append({"name": name, "dir": str(directory), "email": name + "@example.org"})
+            if name in private:
+                items[-1]["private"] = True
         self.registry.write_text(json.dumps({"accounts": items}))
 
     def reading(self, agent="codex", seen=1000, used=80, reset=1600):
@@ -262,6 +265,28 @@ class Actions(Isolated):
         self.assertTrue(popen.call_args.kwargs["start_new_session"])
         with self.assertRaises(providers.AccountError):
             accounts.account_action(self.args("handoff", "codex"))
+
+    def test_a_private_account_takes_only_private_sessions_and_gives_to_any(self):
+        self.registered(("work", "spare", "home", "own"), private=("home", "own"))
+        flags = {a["id"]: a["private"] for a in self.store.snapshot()["accounts"]}
+        self.assertEqual(flags, {"claude:work": False, "claude:spare": False, "claude:home": True,
+                                 "claude:own": True, "codex": False})
+        with mock.patch.object(accounts, "executable", side_effect=lambda kind: "/fake/" + kind), \
+                mock.patch.object(subprocess, "Popen") as popen:
+            accounts.account_action(self.args("handoff", "claude:home"))
+            self.assertEqual([call.args[0][2:4] for call in popen.call_args_list], [["own", "home"]])
+            popen.reset_mock()
+            accounts.account_action(self.args("handoff", "claude:work"))
+            self.assertEqual([call.args[0][2] for call in popen.call_args_list], ["spare", "home", "own"])
+        self.registered(("work", "home"), private=("home",))
+        with self.assertRaisesRegex(providers.AccountError, "Work sessions do not move to a private account"):
+            accounts.account_action(self.args("handoff", "claude:home"))
+        moved = mock.Mock()
+        with self.assertRaisesRegex(providers.AccountError, "Codex sessions do not move to a private account"):
+            accounts.account_action(self.args("handoff", "claude:home", source="codex"), moved)
+        moved.assert_not_called()
+        accounts.account_action(self.args("handoff", "claude:work", source="codex"), moved)
+        moved.assert_called_once_with("codex", "claude", "work")
 
     def test_moves_across_providers_go_to_the_batch_of_agent_eta(self):
         self.registered(("work", "private"))

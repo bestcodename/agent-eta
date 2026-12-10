@@ -12,6 +12,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - TODO 67, pace gate across accounts
 - TODO 68, launch into an untrusted folder
 
+## [2.27.0] - 2026-12-10
+
+### Added
+
+- `account list` reports private Claude accounts (`claude-account add --private`)
+
+### Changed
+
+- Bulk handoffs never move work Claude or Codex sessions to a private account
+- An automatic Claude account choice skips private accounts
+
 ## [2.26.0] - 2026-12-02
 
 ### Added

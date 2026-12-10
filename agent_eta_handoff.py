@@ -663,8 +663,9 @@ def resolve_plan(source, session, plan_path, env):
 
 
 def choose_account(target, account, env):
-    """The Claude account to start in: the one named, else the first eligible one `claude-account targets`
-    lists, else the only registered one."""
+    """The Claude account to start in: the one named, else the first eligible work account `claude-account
+    targets` lists, else the only registered one. An automatic choice never lands on a private account
+    (claude-account add --private), since the source may be work; name it with --account instead."""
     if env.account_directory is not None:
         if target != "claude" or account:
             raise HandoffError("--account-directory requires a Claude destination without --account")
@@ -680,7 +681,8 @@ def choose_account(target, account, env):
     if result.returncode == 0:
         try:
             listed = json.loads(result.stdout)
-            names = [entry["name"] for entry in listed.get("targets", []) if entry.get("eligible")]
+            names = [entry["name"] for entry in listed.get("targets", [])
+                     if entry.get("eligible") and entry.get("private") is not True]
             if names:
                 return names[0]
         except (ValueError, AttributeError, KeyError, TypeError):
