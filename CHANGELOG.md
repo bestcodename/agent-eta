@@ -12,6 +12,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - TODO 67, pace gate across accounts
 - TODO 68, launch into an untrusted folder
 
+## [2.27.1] - 2026-12-10
+
+### Fixed
+
+- Claude identity comes from the CLI token's owner, not the desktop app's `oauthAccount`
+- Desktop app sessions are labelled with the account the app signed in with
+
 ## [2.27.0] - 2026-12-10
 
 ### Added

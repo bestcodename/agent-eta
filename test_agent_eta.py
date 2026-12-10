@@ -526,6 +526,20 @@ class Sessions(StateTest):
         [plain] = self.view()
         self.assertEqual((plain["account"], plain["client"]), (None, None))
 
+    def test_a_desktop_session_runs_on_the_account_the_app_signed_in_with(self):
+        self.register(status="idle")
+        private = self.second_account()
+        (private / ".credentials.json").write_text(json.dumps({"claudeAiOauth": {"accountUuid": "uuid-private"}}))
+        with mock.patch.object(eta, "process_environ", return_value={b"CLAUDE_CODE_ACCOUNT_UUID": b"uuid-private"}):
+            [desktop] = self.view()
+        self.assertEqual(desktop["account"], "private")
+        with mock.patch.object(eta, "process_environ", return_value={b"CLAUDE_CODE_ACCOUNT_UUID": b"uuid-unknown"}):
+            [unknown] = self.view()
+        self.assertEqual(unknown["account"], "work")
+        with mock.patch.object(eta, "process_environ", return_value={}):
+            [cli] = self.view()
+        self.assertEqual(cli["account"], "work")
+
     def test_every_registered_account_is_read_and_labelled(self):
         self.register(status="idle")
         self.assertEqual(eta.render_sessions(self.view(), time.time()).splitlines()[1].split()[4], "claude")

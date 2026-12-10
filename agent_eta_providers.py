@@ -56,6 +56,22 @@ def claude_command(account, arguments):
     return [executable("claude"), *arguments], env
 
 
+def claude_token_owner(account, timeout):
+    """The owner of a registered account's CLI token, from claude-account whoami.
+
+    claude auth status names the account in the state file's oauthAccount, which the Claude desktop app
+    overwrites with its own signed-in account. None when the owner is unverified or unavailable, so no
+    mismatch is claimed without proof."""
+    try:
+        result = subprocess.run([executable("claude-account"), "whoami", account["name"], "--json"],
+                                capture_output=True, timeout=timeout, text=True)
+        data = json.loads(result.stdout)
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return None
+    email = data.get("email") if isinstance(data, dict) and data.get("source") in ("state", "token") else None
+    return email if isinstance(email, str) and email else None
+
+
 def claude_read(account, timeout=10):
     command, env = claude_command(account, ["auth", "status", "--json"])
     try:
@@ -67,6 +83,8 @@ def claude_read(account, timeout=10):
     if not isinstance(data, dict) or not isinstance(data.get("loggedIn"), bool) or (result.returncode and data["loggedIn"]):
         raise AccountError("Claude authentication status is unavailable")
     email = data.get("email")
+    if data["loggedIn"] and account.get("registered"):
+        email = claude_token_owner(account, timeout)
     mismatch = data["loggedIn"] and email and account.get("email") and email.lower() != account["email"].lower()
     return {"auth_state": "mismatch" if mismatch else "authenticated" if data["loggedIn"] else "logged_out",
             "identity": identity(email), "auth_type": data.get("authMethod"), "windows": None}
