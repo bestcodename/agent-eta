@@ -119,16 +119,17 @@ class AccountStore:
             accounts.append({"id": "claude:" + item["name"], "provider": "claude", "name": item["name"],
                              "agent": "claude/" + item["name"] if len(registered) > 1 else "claude",
                              "email": item.get("email"), "directory": str(Path(item["dir"]).expanduser()),
-                             "registered": True, "can_remove": True})
+                             "registered": True, "can_remove": True, "private": item.get("private") is True})
         if not registered:
             directory = os.environ.get("CLAUDE_CONFIG_DIR", str(Path.home() / ".claude"))
             if directory not in settings.get("removed_claude_directories", []):
                 accounts.append({"id": "claude:default", "provider": "claude", "name": None, "agent": "claude",
-                                 "directory": directory, "registered": False, "can_remove": False})
+                                 "directory": directory, "registered": False, "can_remove": False,
+                                 "private": False})
         if include_disabled or not settings.get("codex_disabled", False):
             accounts.append({"id": "codex", "provider": "codex", "name": None, "agent": "codex",
                              "directory": os.environ.get("CODEX_HOME", str(Path.home() / ".codex")),
-                             "registered": False, "can_remove": True})
+                             "registered": False, "can_remove": True, "private": False})
         for account in accounts:
             account["default_directory"] = settings.get("default_directories", {}).get(account["id"], str(Path.home()))
         return accounts
@@ -173,7 +174,8 @@ class AccountStore:
             expired = any(not w.get("resets_at") or w["resets_at"] <= now for w in reading)
             current = reading and not expired and seen and seen >= now - REFRESH_SECONDS and not record.get("error")
             status = "current" if current else "stale" if reading else "unavailable"
-            accounts.append({k: account[k] for k in ("id", "provider", "agent", "name", "can_remove", "default_directory")})
+            accounts.append({k: account[k] for k in ("id", "provider", "agent", "name", "can_remove", "default_directory",
+                                                     "private")})
             accounts[-1].update(auth_state=auth, usage_status=status, seen_at=seen, checked_at=record.get("checked_at"),
                                 error=record.get("error"), usage_identity=record.get("identity"))
             for window in reading:
@@ -244,13 +246,17 @@ def valid_directory(directory):
 def handoff_here(store, account):
     """Move every session of the other registered Claude accounts to this one, through
     `claude-account handoff --all`. It runs detached and logs to ~/.local/state/claude-account/handoff/,
-    because it ends sessions and waits up to half an hour for busy ones."""
+    because it ends sessions and waits up to half an hour for busy ones. A private account (claude-account
+    add --private) takes only the sessions of other private accounts, never those of a work account."""
     if account["provider"] != "claude" or not account["registered"]:
         raise AccountError("Sessions can only move to a registered Claude account")
-    sources = [a for a in store.inventory() if a["provider"] == "claude" and a["registered"]
-               and a["name"] != account["name"]]
-    if not sources:
+    others = [a for a in store.inventory() if a["provider"] == "claude" and a["registered"]
+              and a["name"] != account["name"]]
+    if not others:
         raise AccountError("No other Claude account is registered")
+    sources = [a for a in others if not account["private"] or a["private"]]
+    if not sources:
+        raise AccountError("Work sessions do not move to a private account")
     log_dir = Path.home() / ".local" / "state" / "claude-account" / "handoff"
     log_dir.mkdir(parents=True, exist_ok=True)
     tool = executable("claude-account")
@@ -302,6 +308,8 @@ def account_action(args, batch=None, inspect=None, launched=None):
                 store.configure(lambda data: data.setdefault("default_directories", {}).update({account["id"]: directory}))
         elif action == "handoff":
             source = getattr(args, "source", None) or "claude"
+            if source == "codex" and account["private"]:
+                raise AccountError("Codex sessions do not move to a private account")
             if source == account["provider"]:
                 handoff_here(store, account)
             elif batch is None:
@@ -331,7 +339,8 @@ def account_action(args, batch=None, inspect=None, launched=None):
             print(json.dumps(data, indent=2, sort_keys=True))
         else:
             for account in data["accounts"]:
-                print("%s  %s  %s  %s" % (account["id"], account["auth_state"], account["usage_status"], account["default_directory"]))
+                print("%s  %s  %s  %s%s" % (account["id"], account["auth_state"], account["usage_status"],
+                                          account["default_directory"], "  private" if account["private"] else ""))
     return 0
 
 

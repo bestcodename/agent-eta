@@ -372,6 +372,10 @@ class Commands(Base):
         env = StubEnv({}, {("claude-account", "targets"): (0, json.dumps(
             {"targets": [{"name": "full", "eligible": False}, {"name": "free", "eligible": True}]}))})
         self.assertEqual("free", handoff.choose_account("claude", None, env))
+        env = StubEnv({}, {("claude-account", "targets"): (0, json.dumps({"targets": [
+            {"name": "home", "eligible": True, "private": True}, {"name": "free", "eligible": True}]}))})
+        self.assertEqual("free", handoff.choose_account("claude", None, env))
+        self.assertEqual("home", handoff.choose_account("claude", "home", env))
         env = StubEnv({}, {("claude-account", "targets"): (1, "")})
         self.assertEqual("work", handoff.choose_account("claude", None, env))
 

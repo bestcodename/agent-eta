@@ -339,6 +339,12 @@ and preserves the config directory. Codex login opens the native `codex login` c
 disables local monitoring without logging out; `account enable codex` or the widget's **Restore Codex monitoring**
 setting restores it. No action logs another account out.
 
+An account registered with `claude-account add --private` carries `"private": true` in `account list --json`, and
+the text list ends its row with `private`. Work sessions never move to it in bulk: `account handoff` of a private
+account takes only the sessions of other private accounts, and `account handoff ID --from codex` refuses a private
+account. Its Claude runs, login included, open links in `firefox -P private`, which `claude-account run` sets as
+`$BROWSER`.
+
 Each account has a saved default session directory, falling back to the home directory. `default-directory ID`
 prints it; supplying a path saves it. `launch --directory` chooses one folder without replacing that preference.
 Claude launches through its account wrapper in a managed tmux window. Codex opens the new-thread composer through
@@ -427,7 +433,8 @@ agent-eta handoff claude:<session> --to claude --account NAME   # delegates to c
 
 A move between providers starts a fresh session that continues the source's plan. Claude Code to Claude Code stays a
 resume through `claude-account handoff --only`, which keeps the conversation. Each source is handled on its own, and
-the command prints one JSON record per source.
+the command prints one JSON record per source. Without `--account`, the destination is the first eligible account of
+`claude-account targets --json` that is not private, so an automatic Codex handoff never lands on a private account.
 
 1. **The plan** comes from `--plan`. Otherwise a Claude Code session's plan comes from its plan-progress record in
    `~/.local/state/claude-plan-progress/<session>.json`, which counts as approved only while the transcript holds the
