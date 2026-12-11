@@ -104,12 +104,12 @@ def _windows_seen_at(state_path):
     return value if isinstance(value, (int, float)) else None
 
 
-def claude_usage_probe(account, timeout=15, directory=None):
+def claude_usage_probe(account, timeout=45, directory=None):
     """Start the Claude CLI hidden on a pty until its status line writes fresh usage windows, then stop it.
 
     A bare CLI start sends one quota_check request whose rate limits the status line script stores in
-    <config dir>/usage-state.json (measured on Claude Code 2.1.340, 2026-12-11). Sends no keys, reads no
-    credentials and discards the terminal output. Raises AccountError when the CLI cannot start or writes no
+    <config dir>/usage-state.json (measured on Claude Code 2.1.340, 2026-12-11, after 1.5 to 31 s). Sends no
+    keys, reads no credentials and discards the terminal output. Raises AccountError when the CLI cannot start or writes no
     reading in time, such as at an unanswered trust prompt."""
     directory = Path(directory or PROBE_DIR)
     directory.mkdir(parents=True, exist_ok=True)

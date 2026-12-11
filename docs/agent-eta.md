@@ -290,7 +290,7 @@ Claude Code's windows come from `usage-state.json` in each account's config dire
 [`scripts/claude-usage/statusline.py`](https://github.com/bestcodename/ai/blob/main/scripts/claude-usage/statusline.py) in bestcodename/ai records `five_hour` and `seven_day` each time it renders the status line. Only the CLI renders it; the Claude
 desktop app writes no usage data (measured on 2026-12-11). When an authenticated account's reading is older than 15
 minutes and its 5-hour window is still open, the background refresh starts the CLI hidden on a pseudo-terminal in
-`~/.local/state/agent-eta/usage-probe` and stops it as soon as the file is renewed, usually within five seconds. The
+`~/.local/state/agent-eta/usage-probe` and stops it as soon as the file is renewed, measured after 1.5 to 31 seconds, or after 45 seconds. The
 start costs one small `quota_check` request and sends no input. Each account trusts that folder once, by starting
 `claude-account run <name>` there and accepting the prompt; until then the account shows the probe's error.
 `AGENT_ETA_NO_USAGE_PROBE=1` turns the probe off. Codex's

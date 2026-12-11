@@ -384,8 +384,7 @@ priority.
     (plan `~/.claude/plans/is-there-a-possibility-stateless-charm-of-664e26a4-8d44-4d6a-a070-a13cc8ff1ec5.md`).
     A bare `claude --debug` start (2.1.340, `sri@ndcom.de`) sends one `/v1/messages` with `source=quota_check`, which
     supplies the fresh `rate_limits`, and registers a Remote Control session (`remote-bridge Created session cse_…`).
-    Open: whether the quota check opens a 5h window, tested on `claude@ndcnet.de` after its 7d reset (12:00 on
-    2026-12-11) with no other use, expecting `five_hour.used_percentage` 0 and no new `resets_at`; and how to start the
-    probe without Remote Control (setting or env, not found in `--help`) so it adds no session to the app lists.
-    Until then `PROBE_ONLY_OPEN_WINDOW = True` in `agent_eta_accounts.py` probes only while the last 5h `resets_at`
-    lies in the future; if the check opens no window, set it False and update `UsageProbe` tests (ca. 30 Minuten).
+    The start opens a 5h window: `claude@ndcnet.de`, unused since 2026-12-09 and without a 5h window, had one at 0 %
+    (reset 14:40) after a single start at ca. 09:40 on 2026-12-11, so `PROBE_ONLY_OPEN_WINDOW` stays True. Open: how
+    to start the probe without Remote Control (setting or env, not found in `--help`) so it adds no session to the
+    app lists (ca. 30 Minuten).
