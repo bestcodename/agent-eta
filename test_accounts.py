@@ -647,6 +647,9 @@ class UsageProbe(Isolated):
 
     def test_a_stale_claude_reading_without_an_open_window_reports_a_paused_probe(self):
         self.state(resets_at=self.NOW - 1)
+        self.seed("claude:default", auth_state="unknown")
+        self.assertFalse(self.snapshot_account(age=1300)["probe_paused"])
+        self.seed("claude:default", auth_state="authenticated")
         account = self.snapshot_account(age=1300)
         self.assertEqual((account["usage_status"], account["probe_paused"]), ("stale", True))
         self.state()
