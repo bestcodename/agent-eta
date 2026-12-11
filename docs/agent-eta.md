@@ -293,7 +293,7 @@ minutes and its 5-hour window is still open, the background refresh starts the C
 `~/.local/state/agent-eta/usage-probe` and stops it as soon as the file is renewed, measured after 1.5 to 33 seconds, or after 60 seconds. The
 start costs one small `quota_check` request, sends no input and runs with `remoteControlAtStartup` off, so it
 registers no Remote Control session. The request opens a 5-hour window (measured on 2026-12-11), so a closed
-window pauses the probe and the account note reads `Probe paused, no 5h window`. A probed Claude reading counts as
+window pauses the probe and the account note reads `Probe paused, no 5h window`. A probed reading of an authenticated Claude account counts as
 current for 20 minutes, the probe age plus one refresh interval; other readings for 5 minutes. Each account trusts that folder once, by starting
 `claude-account run <name>` there and accepting the prompt; until then the account shows the probe's error.
 `AGENT_ETA_NO_USAGE_PROBE=1` turns the probe off. Codex's
