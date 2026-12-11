@@ -104,6 +104,11 @@ def _windows_seen_at(state_path):
     return value if isinstance(value, (int, float)) else None
 
 
+# Settings for the probe start only: no Remote Control session for a CLI that lives a few seconds
+# (measured 2026-12-11, 0 remote-bridge sessions with this override).
+PROBE_SETTINGS = '{"remoteControlAtStartup": false}'
+
+
 def claude_usage_probe(account, timeout=45, directory=None):
     """Start the Claude CLI hidden on a pty until its status line writes fresh usage windows, then stop it.
 
@@ -113,7 +118,7 @@ def claude_usage_probe(account, timeout=45, directory=None):
     reading in time, such as at an unanswered trust prompt."""
     directory = Path(directory or PROBE_DIR)
     directory.mkdir(parents=True, exist_ok=True)
-    command, env = claude_command(account, [])
+    command, env = claude_command(account, ["--settings", PROBE_SETTINGS])
     state_path = Path(account["directory"]) / "usage-state.json"
     before = _windows_seen_at(state_path)
     controller, terminal = os.openpty()

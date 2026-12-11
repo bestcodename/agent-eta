@@ -13,6 +13,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - TODO 68, launch into an untrusted folder
 - TODO 71, usage probe side effects
 
+## [2.28.1] - 2026-12-11
+
+### Fixed
+
+- Usage probe starts without a Remote Control session
+- Claude readings stay current until the probe is due
+- Account note `Probe paused, no 5h window` instead of `Stale reading` while no 5-hour window is open
+
 ## [2.28.0] - 2026-12-11
 
 ### Added

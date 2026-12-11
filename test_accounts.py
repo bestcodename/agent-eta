@@ -600,8 +600,10 @@ class UsageProbe(Isolated):
     def fake_claude(self, writes):
         pid_file = self.root / "probe.pid"
         state_file = pathlib.Path(os.environ["CLAUDE_CONFIG_DIR"]) / "usage-state.json"
-        source = ("import json,os,time\n"
-                  "open(" + repr(str(pid_file)) + ",'w').write(str(os.getpid()))\n")
+        argv_file = self.root / "probe.argv"
+        source = ("import json,os,sys,time\n"
+                  "open(" + repr(str(pid_file)) + ",'w').write(str(os.getpid()))\n"
+                  "open(" + repr(str(argv_file)) + ",'w').write(json.dumps(sys.argv[1:]))\n")
         if writes:
             source += "open(" + repr(str(state_file)) + ",'w').write(json.dumps({'windows_seen_at':time.time()}))\n"
         source += "time.sleep(60)\n"
@@ -617,6 +619,8 @@ class UsageProbe(Isolated):
         pid_file = self.fake_claude(writes=True)
         providers.claude_usage_probe(self.store.find("claude:default"), timeout=10, directory=self.root / "probe")
         self.assert_gone(pid_file)
+        argv = json.loads((self.root / "probe.argv").read_text())
+        self.assertEqual(argv[argv.index("--settings") + 1], providers.PROBE_SETTINGS)
 
     def test_the_probe_times_out_without_a_reading_and_leaves_no_process(self):
         self.state()
@@ -624,3 +628,28 @@ class UsageProbe(Isolated):
         with self.assertRaisesRegex(providers.AccountError, "trust the probe folder"):
             providers.claude_usage_probe(self.store.find("claude:default"), timeout=2, directory=self.root / "probe")
         self.assert_gone(pid_file)
+
+    def snapshot_account(self, agent="claude", age=600):
+        data = self.store.snapshot([self.reading(agent=agent, seen=self.NOW - age, reset=self.NOW + 3600)], now=self.NOW)
+        account_id = "claude:default" if agent == "claude" else "codex"
+        return next(a for a in data["accounts"] if a["id"] == account_id)
+
+    def test_a_claude_reading_stays_current_until_the_probe_is_due(self):
+        # Oldest first: the cache keeps the newest reading.
+        cases = [("claude 1300 s", "claude", 1300, "stale"), ("claude 600 s", "claude", 600, "current"),
+                 ("codex 600 s", "codex", 600, "stale")]
+        for label, agent, age, status in cases:
+            with self.subTest(label):
+                self.assertEqual(self.snapshot_account(agent, age)["usage_status"], status)
+        with self.subTest("probe disabled"):
+            os.environ["AGENT_ETA_NO_USAGE_PROBE"] = "1"
+            self.assertEqual(self.snapshot_account("claude", 600)["usage_status"], "stale")
+
+    def test_a_stale_claude_reading_without_an_open_window_reports_a_paused_probe(self):
+        self.state(resets_at=self.NOW - 1)
+        account = self.snapshot_account(age=1300)
+        self.assertEqual((account["usage_status"], account["probe_paused"]), ("stale", True))
+        self.state()
+        self.assertFalse(self.snapshot_account(age=1300)["probe_paused"])
+        self.assertFalse(self.snapshot_account(age=600)["probe_paused"])
+        self.assertFalse(self.snapshot_account("codex", 1300)["probe_paused"])

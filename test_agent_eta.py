@@ -1726,6 +1726,8 @@ class Usage(StateTest):
         self.assertEqual(eta.account_note({"auth_state": "authenticated", "usage_status": "current"}), "")
         self.assertEqual(eta.account_note({"auth_state": "unknown", "usage_status": "stale"}),
                          "Authentication unknown · Stale reading")
+        self.assertEqual(eta.account_note({"auth_state": "authenticated", "usage_status": "stale", "probe_paused": True}),
+                         "Probe paused, no 5h window")
 
     def test_the_agent_row_holds_the_worst_per_column(self):
         now = 1_000_000

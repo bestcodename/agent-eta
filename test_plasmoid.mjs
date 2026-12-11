@@ -396,6 +396,8 @@ test("usage groups resolve agent-eta's window and account keys", () => {
                       ["codex", true, [300, 10080], 300]]);
     assert.equal(groups[1].account.id, "claude:work");
     assert.equal(logic.accountStatus(groups[1].account, mixed.now), "Authentication unknown · Stale reading · read 2h 0m ago");
+    assert.equal(logic.accountStatus({...groups[1].account, probe_paused: true}, mixed.now),
+                 "Authentication unknown · Probe paused, no 5h window · read 2h 0m ago");
     assert.match(logic.usageHeadline(groups[0], mixed.now), /^55% · resets in 50m \(/);
     assert.match(logic.usageHeadline(groups[2], mixed.now), /^blocked · resets in 20m \(/);
     assert.equal(logic.usageHeadline({reached: false, used: null, resetBy: null, windows: []}, mixed.now), "?");
