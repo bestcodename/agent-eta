@@ -542,3 +542,85 @@ class NativeProviders(Isolated):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class UsageProbe(Isolated):
+    NOW = 10_000
+    binary = NativeProviders.binary
+
+    def state(self, seen=NOW - 1000, resets_at=NOW + 3600):
+        directory = pathlib.Path(os.environ["CLAUDE_CONFIG_DIR"])
+        directory.mkdir(exist_ok=True)
+        windows = {"five_hour": {"used_percentage": 10, "resets_at": resets_at}} if resets_at else {}
+        state = {"windows": windows}
+        if seen is not None:
+            state["windows_seen_at"] = seen
+        (directory / "usage-state.json").write_text(json.dumps(state))
+
+    def refresh(self, auth="authenticated", probe_error=None):
+        probe = mock.Mock(side_effect=probe_error)
+        with mock.patch.object(accounts, "codex_read", side_effect=providers.AccountError("Unavailable")), \
+                mock.patch.object(accounts, "claude_read", return_value=self.result(auth)), \
+                mock.patch.object(accounts, "claude_usage_probe", probe):
+            self.store.refresh(now=self.NOW)
+        return probe
+
+    def test_a_stale_reading_in_an_open_window_is_probed_once(self):
+        self.state()
+        self.assertEqual(self.refresh().call_count, 1)
+
+    def test_fresh_missing_closed_or_unauthenticated_readings_are_not_probed(self):
+        cases = [
+            ("fresh", dict(seen=self.NOW - 60), "authenticated"),
+            ("expired window", dict(resets_at=self.NOW - 1), "authenticated"),
+            ("no window", dict(resets_at=None), "authenticated"),
+            ("logged out", {}, "logged_out"),
+            ("mismatch", {}, "mismatch"),
+        ]
+        for label, state, auth in cases:
+            with self.subTest(label):
+                self.state(**state)
+                self.assertEqual(self.refresh(auth).call_count, 0)
+        with self.subTest("missing file"):
+            (pathlib.Path(os.environ["CLAUDE_CONFIG_DIR"]) / "usage-state.json").unlink()
+            self.assertEqual(self.refresh().call_count, 0)
+
+    def test_the_environment_switch_disables_the_probe(self):
+        self.state()
+        os.environ["AGENT_ETA_NO_USAGE_PROBE"] = "1"
+        self.assertEqual(self.refresh().call_count, 0)
+
+    def test_a_failed_probe_is_reported_on_the_account_and_refresh_continues(self):
+        self.state()
+        self.refresh(probe_error=providers.AccountError("Claude usage probe got no reading"))
+        account = next(a for a in self.store.snapshot(now=self.NOW)["accounts"] if a["id"] == "claude:default")
+        self.assertEqual(account["auth_state"], "authenticated")
+        self.assertEqual(account["error"], "Claude usage probe got no reading")
+
+    def fake_claude(self, writes):
+        pid_file = self.root / "probe.pid"
+        state_file = pathlib.Path(os.environ["CLAUDE_CONFIG_DIR"]) / "usage-state.json"
+        source = ("import json,os,time\n"
+                  "open(" + repr(str(pid_file)) + ",'w').write(str(os.getpid()))\n")
+        if writes:
+            source += "open(" + repr(str(state_file)) + ",'w').write(json.dumps({'windows_seen_at':time.time()}))\n"
+        source += "time.sleep(60)\n"
+        self.binary(source, "CLAUDE_BIN")
+        return pid_file
+
+    def assert_gone(self, pid_file):
+        with self.assertRaises(ProcessLookupError):
+            os.kill(int(pid_file.read_text()), 0)
+
+    def test_the_probe_returns_once_the_cli_writes_a_reading_and_leaves_no_process(self):
+        self.state()
+        pid_file = self.fake_claude(writes=True)
+        providers.claude_usage_probe(self.store.find("claude:default"), timeout=10, directory=self.root / "probe")
+        self.assert_gone(pid_file)
+
+    def test_the_probe_times_out_without_a_reading_and_leaves_no_process(self):
+        self.state()
+        pid_file = self.fake_claude(writes=False)
+        with self.assertRaisesRegex(providers.AccountError, "trust the probe folder"):
+            providers.claude_usage_probe(self.store.find("claude:default"), timeout=2, directory=self.root / "probe")
+        self.assert_gone(pid_file)

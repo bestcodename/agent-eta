@@ -287,7 +287,13 @@ that length sorts after those with one. The second section puts the agent whose 
 carries the windows as `usage`, with `used`, `elapsed` and `pace` in percent, `remaining` in seconds and `reached`.
 
 Claude Code's windows come from `usage-state.json` in each account's config directory, where
-[`scripts/claude-usage/statusline.py`](https://github.com/bestcodename/ai/blob/main/scripts/claude-usage/statusline.py) in bestcodename/ai records `five_hour` and `seven_day` each time it renders the status line. Codex's
+[`scripts/claude-usage/statusline.py`](https://github.com/bestcodename/ai/blob/main/scripts/claude-usage/statusline.py) in bestcodename/ai records `five_hour` and `seven_day` each time it renders the status line. Only the CLI renders it; the Claude
+desktop app writes no usage data (measured on 2026-12-11). When an authenticated account's reading is older than 15
+minutes and its 5-hour window is still open, the background refresh starts the CLI hidden on a pseudo-terminal in
+`~/.local/state/agent-eta/usage-probe` and stops it as soon as the file is renewed, usually within five seconds. The
+start costs one small `quota_check` request and sends no input. Each account trusts that folder once, by starting
+`claude-account run <name>` there and accepting the prompt; until then the account shows the probe's error.
+`AGENT_ETA_NO_USAGE_PROBE=1` turns the probe off. Codex's
 windows come from the latest `token_count` event whose `rate_limits` carry windows, searched in the five most recently
 written rollout transcripts that hold such a reading, at most 50 back. Codex writes batches of short threads whose
 readings are all null, and on 2026-10-05 eight of them from the day before hid the last real reading, which showed the
