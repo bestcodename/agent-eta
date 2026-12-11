@@ -635,13 +635,18 @@ class UsageProbe(Isolated):
         return next(a for a in data["accounts"] if a["id"] == account_id)
 
     def test_a_claude_reading_stays_current_until_the_probe_is_due(self):
+        self.seed("claude:default", auth_state="authenticated")
         # Oldest first: the cache keeps the newest reading.
         cases = [("claude 1300 s", "claude", 1300, "stale"), ("claude 600 s", "claude", 600, "current"),
                  ("codex 600 s", "codex", 600, "stale")]
         for label, agent, age, status in cases:
             with self.subTest(label):
                 self.assertEqual(self.snapshot_account(agent, age)["usage_status"], status)
+        with self.subTest("auth unknown"):
+            self.seed("claude:default", auth_state="unknown")
+            self.assertEqual(self.snapshot_account("claude", 600)["usage_status"], "stale")
         with self.subTest("probe disabled"):
+            self.seed("claude:default", auth_state="authenticated")
             os.environ["AGENT_ETA_NO_USAGE_PROBE"] = "1"
             self.assertEqual(self.snapshot_account("claude", 600)["usage_status"], "stale")
 
