@@ -444,7 +444,8 @@ export function accountStatus(account, now) {
     if (account.auth_state === "mismatch") return "Different account logged in";
     const parts = [];
     if (account.auth_state === "unknown") parts.push("Authentication unknown");
-    if (account.usage_status !== "current") parts.push(account.usage_status === "stale" ? "Stale reading" : "Usage unavailable");
+    if (account.probe_paused) parts.push("Probe paused, no 5h window");
+    else if (account.usage_status !== "current") parts.push(account.usage_status === "stale" ? "Stale reading" : "Usage unavailable");
     if (account.seen_at) parts.push(`read ${formatIn(Math.max(0, now - account.seen_at))} ago`);
     if (account.error) parts.push(account.error);
     return parts.join(" · ");

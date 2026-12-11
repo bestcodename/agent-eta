@@ -291,7 +291,10 @@ Claude Code's windows come from `usage-state.json` in each account's config dire
 desktop app writes no usage data (measured on 2026-12-11). When an authenticated account's reading is older than 15
 minutes and its 5-hour window is still open, the background refresh starts the CLI hidden on a pseudo-terminal in
 `~/.local/state/agent-eta/usage-probe` and stops it as soon as the file is renewed, measured after 1.5 to 31 seconds, or after 45 seconds. The
-start costs one small `quota_check` request and sends no input. Each account trusts that folder once, by starting
+start costs one small `quota_check` request, sends no input and runs with `remoteControlAtStartup` off, so it
+registers no Remote Control session. The request opens a 5-hour window (measured on 2026-12-11), so a closed
+window pauses the probe and the account note reads `Probe paused, no 5h window`. A probed Claude reading counts as
+current for 20 minutes, the probe age plus one refresh interval; other readings for 5 minutes. Each account trusts that folder once, by starting
 `claude-account run <name>` there and accepting the prompt; until then the account shows the probe's error.
 `AGENT_ETA_NO_USAGE_PROBE=1` turns the probe off. Codex's
 windows come from the latest `token_count` event whose `rate_limits` carry windows, searched in the five most recently

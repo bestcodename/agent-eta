@@ -433,7 +433,9 @@ def account_note(account):
     parts = []
     if account["auth_state"] == "unknown":
         parts.append("Authentication unknown")
-    if account["usage_status"] != "current":
+    if account.get("probe_paused"):
+        parts.append("Probe paused, no 5h window")
+    elif account["usage_status"] != "current":
         parts.append("Stale reading" if account["usage_status"] == "stale" else "Usage unavailable")
     return " · ".join(parts)
 
