@@ -11,6 +11,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - TODO 67, pace gate across accounts
 - TODO 68, launch into an untrusted folder
+- TODO 71, usage probe side effects
+
+## [2.28.0] - 2026-12-11
+
+### Added
+
+- Hidden Claude CLI start renews usage readings older than 15 minutes while the 5-hour window is open
+- `AGENT_ETA_NO_USAGE_PROBE=1` turns it off
 
 ## [2.27.1] - 2026-12-10
 

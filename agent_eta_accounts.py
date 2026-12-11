@@ -15,9 +15,14 @@ import tempfile
 import time
 from pathlib import Path
 
-from agent_eta_providers import AccountError, claude_read, codex_read, executable, launch
+from agent_eta_providers import AccountError, claude_read, claude_usage_probe, codex_read, executable, launch
 
 REFRESH_SECONDS = 300
+# A Claude usage reading older than this is renewed by a hidden CLI start (claude_usage_probe). An open CLI
+# rewrites it every 30 s (statusLine.refreshInterval), so a running session is never probed.
+PROBE_SECONDS = 900
+# Probe only while the 5h window is open, until TODO 71 proves the probe's quota_check request opens none.
+PROBE_ONLY_OPEN_WINDOW = True
 
 
 def read_json(path):
@@ -233,7 +238,38 @@ class AccountStore:
                 if result.get("windows"):
                     record.update(windows=result["windows"], seen_at=now)
             self.update(save)
+        self._probe_usage(now)
         return True
+
+    def _probe_usage(self, now):
+        """Renew stale Claude usage windows of authenticated accounts. snapshot() ingests the renewed file."""
+        if os.environ.get("AGENT_ETA_NO_USAGE_PROBE") == "1":
+            return
+        records = read_json(self.cache_path).get("accounts", {})
+        for account in self.inventory():
+            if account["provider"] != "claude":
+                continue
+            if records.get(self.cache_key(account), {}).get("auth_state") != "authenticated":
+                continue
+            state = read_json(Path(account["directory"]) / "usage-state.json")
+            seen = state.get("windows_seen_at")
+            if isinstance(seen, (int, float)) and now - seen <= PROBE_SECONDS:
+                continue
+            if PROBE_ONLY_OPEN_WINDOW and not window_open(state, now):
+                continue
+            try:
+                claude_usage_probe(account)
+            except AccountError as error:
+                message = str(error)
+                self.update(lambda cache: cache["accounts"][self.cache_key(account)].update(error=message))
+
+
+def window_open(state, now):
+    """Whether usage-state.json names a 5h window that resets in the future."""
+    windows = state.get("windows")
+    five_hour = windows.get("five_hour") if isinstance(windows, dict) else None
+    resets_at = five_hour.get("resets_at") if isinstance(five_hour, dict) else None
+    return isinstance(resets_at, (int, float)) and resets_at > now
 
 
 def valid_directory(directory):

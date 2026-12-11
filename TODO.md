@@ -379,3 +379,12 @@ priority.
        cleanup) and appends a JSONL line with label, source, agent, cwd, `eta_initial`, last ETA, actual seconds,
        revisions and end reason (`done`, `exit`, `holder-gone`) to `$XDG_STATE_HOME/agent-eta/history.jsonl`.
     3. Tests per removal path, docs in [docs/agent-eta.md](docs/agent-eta.md).
+
+71. (proposal) Claude usage probe side effects, found on 2026-12-11 for `claude_usage_probe` in 2.28.0
+    (plan `~/.claude/plans/is-there-a-possibility-stateless-charm-of-664e26a4-8d44-4d6a-a070-a13cc8ff1ec5.md`).
+    A bare `claude --debug` start (2.1.340, `sri@ndcom.de`) sends one `/v1/messages` with `source=quota_check`, which
+    supplies the fresh `rate_limits`, and registers a Remote Control session (`remote-bridge Created session cse_…`).
+    The start opens a 5h window: `claude@ndcnet.de`, unused since 2026-12-09 and without a 5h window, had one at 0 %
+    (reset 14:40) after a single start at ca. 09:40 on 2026-12-11, so `PROBE_ONLY_OPEN_WINDOW` stays True. Open: how
+    to start the probe without Remote Control (setting or env, not found in `--help`) so it adds no session to the
+    app lists (ca. 30 Minuten).

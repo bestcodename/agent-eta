@@ -10,6 +10,7 @@ import math
 import os
 import selectors
 import shutil
+import signal
 import subprocess
 import time
 import uuid
@@ -88,6 +89,76 @@ def claude_read(account, timeout=10):
     mismatch = data["loggedIn"] and email and account.get("email") and email.lower() != account["email"].lower()
     return {"auth_state": "mismatch" if mismatch else "authenticated" if data["loggedIn"] else "logged_out",
             "identity": identity(email), "auth_type": data.get("authMethod"), "windows": None}
+
+
+# Trust is stored per folder path in each account's .claude.json, so the probe folder stays fixed and does not
+# follow AGENT_ETA_DIR; the user trusts it once per account.
+PROBE_DIR = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "agent-eta/usage-probe"
+
+
+def _windows_seen_at(state_path):
+    try:
+        value = json.loads(state_path.read_text()).get("windows_seen_at")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return value if isinstance(value, (int, float)) else None
+
+
+def claude_usage_probe(account, timeout=45, directory=None):
+    """Start the Claude CLI hidden on a pty until its status line writes fresh usage windows, then stop it.
+
+    A bare CLI start sends one quota_check request whose rate limits the status line script stores in
+    <config dir>/usage-state.json (measured on Claude Code 2.1.340, 2026-12-11, after 1.5 to 31 s). Sends no
+    keys, reads no credentials and discards the terminal output. Raises AccountError when the CLI cannot start or writes no
+    reading in time, such as at an unanswered trust prompt."""
+    directory = Path(directory or PROBE_DIR)
+    directory.mkdir(parents=True, exist_ok=True)
+    command, env = claude_command(account, [])
+    state_path = Path(account["directory"]) / "usage-state.json"
+    before = _windows_seen_at(state_path)
+    controller, terminal = os.openpty()
+    try:
+        try:
+            process = subprocess.Popen(command, env=env, cwd=directory, stdin=terminal, stdout=terminal,
+                                       stderr=terminal, start_new_session=True)
+        except OSError:
+            raise AccountError("Claude usage probe could not start") from None
+        finally:
+            os.close(terminal)
+        os.set_blocking(controller, False)
+        try:
+            deadline = time.monotonic() + timeout
+            while time.monotonic() < deadline:
+                try:
+                    os.read(controller, 65536)
+                except (BlockingIOError, OSError):
+                    pass
+                current = _windows_seen_at(state_path)
+                if current is not None and current != before:
+                    return
+                time.sleep(0.5)
+        finally:
+            _stop_group(process)
+    finally:
+        os.close(controller)
+    raise AccountError("Claude usage probe got no reading; trust the probe folder once: cd %s && claude-account run %s"
+                       % (directory, account["name"]))
+
+
+def _stop_group(process):
+    try:
+        os.killpg(process.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        process.wait()
+        return
+    try:
+        process.wait(5)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        process.wait()
 
 
 class CodexClient:
