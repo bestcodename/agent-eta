@@ -379,3 +379,15 @@ priority.
        cleanup) and appends a JSONL line with label, source, agent, cwd, `eta_initial`, last ETA, actual seconds,
        revisions and end reason (`done`, `exit`, `holder-gone`) to `$XDG_STATE_HOME/agent-eta/history.jsonl`.
     3. Tests per removal path, docs in [docs/agent-eta.md](docs/agent-eta.md).
+
+71. (proposal) Usage probe without Remote Control, found on 2026-12-11 for `claude_usage_probe`. With shared
+    `remoteControlAtStartup: true`, each probe start registers a Remote Control session (`sri@ndcom.de`). The
+    override `--settings '{"remoteControlAtStartup": false}'` (2.28.1–2.28.3) suppressed `rate_limits` in the status
+    line payload for `claude@ndcnet.de` (Claude Code 2.1.340): 4 starts with it gave none in 45–120 s, 2 alternating
+    starts without it gave them after 31 and 32 s; ndcnet logged 0 bridge sessions either way, sri worked once with
+    it. Revisit only on a trigger: the Remote Control entries bother the user, or a new Claude Code version. Then
+    re-test the override on ndcnet first; alternatives are an env switch or a `.claude/settings.json` in the probe
+    folder (untested) (ca. 30 Minuten).
+
+72. (proposal) Split `test_agent_eta.py` (1883 lines, over 1000) by area, when the file is next changed
+    substantially (ca. 1 Stunde).
