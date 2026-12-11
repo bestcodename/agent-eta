@@ -13,6 +13,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - TODO 68, launch into an untrusted folder
 - TODO 71, usage probe side effects
 
+## [2.28.2] - 2026-12-11
+
+### Fixed
+
+- Usage probe waits up to 60 seconds
+- `Probe paused, no 5h window` only for authenticated accounts
+
 ## [2.28.1] - 2026-12-11
 
 ### Fixed

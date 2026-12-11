@@ -183,7 +183,7 @@ class AccountStore:
             limit = PROBE_SECONDS + REFRESH_SECONDS if probed else REFRESH_SECONDS
             current = reading and not expired and seen and seen >= now - limit and not record.get("error")
             status = "current" if current else "stale" if reading else "unavailable"
-            paused = bool(probed and PROBE_ONLY_OPEN_WINDOW and status == "stale" and not window_open(
+            paused = bool(probed and auth == "authenticated" and PROBE_ONLY_OPEN_WINDOW and status == "stale" and not window_open(
                 read_json(Path(account["directory"]) / "usage-state.json"), now))
             accounts.append({k: account[k] for k in ("id", "provider", "agent", "name", "can_remove", "default_directory",
                                                      "private")})
