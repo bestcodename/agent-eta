@@ -11,7 +11,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - TODO 67, pace gate across accounts
 - TODO 68, launch into an untrusted folder
-- TODO 71, usage probe side effects
+- TODO 71, usage probe without Remote Control
+- TODO 72, split test_agent_eta.py
+
+## [2.28.4] - 2026-12-11
+
+### Fixed
+
+- Usage probe renews readings again; Remote Control override removed
 
 ## [2.28.3] - 2026-12-11
 

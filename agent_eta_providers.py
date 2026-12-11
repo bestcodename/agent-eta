@@ -104,11 +104,6 @@ def _windows_seen_at(state_path):
     return value if isinstance(value, (int, float)) else None
 
 
-# Settings for the probe start only: no Remote Control session for a CLI that lives a few seconds
-# (measured 2026-12-11, 0 remote-bridge sessions with this override).
-PROBE_SETTINGS = '{"remoteControlAtStartup": false}'
-
-
 def claude_usage_probe(account, timeout=60, directory=None):
     """Start the Claude CLI hidden on a pty until its status line writes fresh usage windows, then stop it.
 
@@ -118,7 +113,7 @@ def claude_usage_probe(account, timeout=60, directory=None):
     reading in time, such as at an unanswered trust prompt."""
     directory = Path(directory or PROBE_DIR)
     directory.mkdir(parents=True, exist_ok=True)
-    command, env = claude_command(account, ["--settings", PROBE_SETTINGS])
+    command, env = claude_command(account, [])
     state_path = Path(account["directory"]) / "usage-state.json"
     before = _windows_seen_at(state_path)
     controller, terminal = os.openpty()
@@ -146,8 +141,9 @@ def claude_usage_probe(account, timeout=60, directory=None):
             _stop_group(process)
     finally:
         os.close(controller)
-    raise AccountError("Claude usage probe got no reading; trust the probe folder once: cd %s && claude-account run %s"
-                       % (directory, account["name"]))
+    raise AccountError("Claude usage probe got no reading in %d s; trust the probe folder or check the CLI's "
+                       "rate limits: cd %s && claude-account run %s --debug"
+                       % (timeout, directory, account["name"]))
 
 
 def _stop_group(process):

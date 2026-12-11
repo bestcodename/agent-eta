@@ -600,10 +600,8 @@ class UsageProbe(Isolated):
     def fake_claude(self, writes):
         pid_file = self.root / "probe.pid"
         state_file = pathlib.Path(os.environ["CLAUDE_CONFIG_DIR"]) / "usage-state.json"
-        argv_file = self.root / "probe.argv"
-        source = ("import json,os,sys,time\n"
-                  "open(" + repr(str(pid_file)) + ",'w').write(str(os.getpid()))\n"
-                  "open(" + repr(str(argv_file)) + ",'w').write(json.dumps(sys.argv[1:]))\n")
+        source = ("import json,os,time\n"
+                  "open(" + repr(str(pid_file)) + ",'w').write(str(os.getpid()))\n")
         if writes:
             source += "open(" + repr(str(state_file)) + ",'w').write(json.dumps({'windows_seen_at':time.time()}))\n"
         source += "time.sleep(60)\n"
@@ -619,8 +617,6 @@ class UsageProbe(Isolated):
         pid_file = self.fake_claude(writes=True)
         providers.claude_usage_probe(self.store.find("claude:default"), timeout=10, directory=self.root / "probe")
         self.assert_gone(pid_file)
-        argv = json.loads((self.root / "probe.argv").read_text())
-        self.assertEqual(argv[argv.index("--settings") + 1], providers.PROBE_SETTINGS)
 
     def test_the_probe_times_out_without_a_reading_and_leaves_no_process(self):
         self.state()
