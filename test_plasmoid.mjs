@@ -143,14 +143,14 @@ test("rows say what is left, what ran over and where the session stands", () => 
     assert.equal(logic.etaText({due: NOW + 620, remaining: 620}, NOW), "11m left");
     assert.equal(logic.etaText({state: "working", due: null}, NOW), "no ETA");
     assert.equal(logic.etaText({state: "idle", due: null}, NOW), "");
-    const waiting = session({state: "waiting", waiting_for: "permission", account: "ndcnet"});
-    assert.equal(logic.detailLine(waiting, NOW), "claude/ndcnet · shop · waiting (permission) for 2m (03:10)");
+    const waiting = session({state: "waiting", waiting_for: "permission", account: "work"});
+    assert.equal(logic.detailLine(waiting, NOW), "claude/work · shop · waiting (permission) for 2m (03:10)");
     const failed = session({agent: "dsh", account: null, model: "qwen3-coder", state: "waiting",
                             waiting_for: "turn failed (TIMEOUT)"});
     assert.equal(logic.detailLine(failed, NOW), "dsh · qwen3-coder · shop · waiting (turn failed (TIMEOUT)) for 2m (03:10)");
     assert.equal(logic.title(session({turn_label: "tests"})), "shop · tests");
-    const chat = session({state: "waiting", waiting_for: "input", account: "ndcnet", client: "phpstorm"});
-    assert.equal(logic.detailLine(chat, NOW), "claude/ndcnet · PhpStorm · shop · waiting (input) for 2m (03:10)");
+    const chat = session({state: "waiting", waiting_for: "input", account: "work", client: "phpstorm"});
+    assert.equal(logic.detailLine(chat, NOW), "claude/work · PhpStorm · shop · waiting (input) for 2m (03:10)");
 });
 
 test("countdowns read like `12h 13m` and follow the clock time of a reset", () => {
@@ -305,8 +305,8 @@ test("quoting survives a quote in a path", () => {
 });
 
 test("copy gives a resume command for Claude Code and a thread link for Codex", () => {
-    assert.equal(logic.resumeCommand(session({id: "abc", account: "ndcnet"})),
-                 "agent-eta account launch 'claude:ndcnet' --cli --resume 'abc' --directory '/work/shop'");
+    assert.equal(logic.resumeCommand(session({id: "abc", account: "work"})),
+                 "agent-eta account launch 'claude:work' --cli --resume 'abc' --directory '/work/shop'");
     assert.equal(logic.resumeCommand(session({id: "abc", cwd: null})), "agent-eta account launch 'claude:default' --cli --resume 'abc'");
     assert.equal(logic.resumeCommand(session({agent: "codex", id: "t-1"})), "codex://threads/t-1");
     assert.equal(logic.resumeCommand(session({agent: "local", id: null})), "");

@@ -725,7 +725,7 @@ systemctl --user restart plasma-plasmashell.service
 The hooks are wired by hand, because Codex skips a new hook until it is trusted in its own settings.
 
 - `~/.claude/settings.json` gets a `PostToolUse` group with the matcher `Bash` and a `Stop` hook, both with the command
-  `/home/stefanr/.local/bin/agent-eta hook`, as shown in [claude-code-config.md](https://github.com/bestcodename/ai/blob/main/docs/claude-code-config.md).
+  `<absolute path of ~/.local/bin/agent-eta> hook`, as shown in [claude-code-config.md](https://github.com/bestcodename/ai/blob/main/docs/claude-code-config.md).
 - `~/.codex/hooks.json` gets a `PreToolUse` and a `PostToolUse` group, each with the matcher `Bash` and the same command,
   and one more group without a matcher for each of `UserPromptSubmit`, `Stop`, `PermissionRequest`, `Interrupt`
   and `SessionEnd`. A group for an event that already has one goes after it, because Codex keys its trust by event, group index and hook
@@ -739,7 +739,7 @@ After native review, send a fresh prompt in each local Codex chat. Verify that i
 prompt, waiting at a native permission prompt and idle after Stop. `SessionEnd` removes the native registration;
 independent manual reminders remain until their normal expiry or Mark done. Merely finding a thread in the Codex
 database does not prove it is active. If a registration is missing, inspect the event and session id in `hook.log`
-before changing discovery code. The command is `/home/stefanr/.local/bin/agent-eta hook` with `type: "command"` and
+before changing discovery code. The command is `<absolute path of ~/.local/bin/agent-eta> hook` with `type: "command"` and
 `timeout: 3` in each group. Append only missing handlers, preserving existing groups and native trust records.
 
 ## Use per agent

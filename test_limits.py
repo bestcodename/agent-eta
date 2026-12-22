@@ -56,7 +56,7 @@ class Resolve(unittest.TestCase):
 
     def test_agent_of_a_window_label(self):
         self.assertEqual([limits.agent_of(label) for label in
-                          ("claude", "claude/sri@ndcom.de", "claude/jetbrains-ai", "codex", "codex/x", None)],
+                          ("claude", "claude/someone@work.example", "claude/jetbrains-ai", "codex", "codex/x", None)],
                          ["claude", "claude", "jetbrains", "codex", "codex", "claude"])
 
     def test_block_at_maps_a_window_to_its_agents_cutoff(self):
