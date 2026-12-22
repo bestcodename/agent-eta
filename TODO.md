@@ -5,10 +5,10 @@ Open work on agent-eta. Moved from the global TODO of
 priority.
 
 1. (next) Check the widget's *Open thread in Codex* click visually. The desktop handler accepted the current
-   thread's `codex://` link on 2026-10-14, but the click itself has not been watched yet (ca. 5 Minuten)
+   thread's `codex://` link on 2026-10-14, but the click itself has not been watched yet
 2. (low) Match a Codex task to its process through `CODEX_THREAD_ID` in `/proc/*/environ`. Only worth it if Codex
    entries whose process ended unpolled stay listed until they expire often enough to mislead, see
-   [docs/agent-eta.md](docs/agent-eta.md) "Limits" (ca. 1 Stunde 30 Minuten)
+   [docs/agent-eta.md](docs/agent-eta.md) "Limits"
 3. (medium to high, proposal) Add a web server and chat UI for Agent ETA. The original web modal was requested on
    2026-11-20. Re-estimate the expanded scope before implementation.
    - **Server and peers.** Add `agent-eta serve` on each workstation and install it as a `systemd --user` unit
@@ -43,13 +43,13 @@ priority.
      and whether the plasmoid should later use the local server as a thin client.
 4. (low) Show a turn that ends with a question in plain text as waiting rather than idle. Neither agent marks such a
    turn, so the candidate is a `Stop` hook that reads the last assistant message from `transcript_path` and checks
-   whether it ends with a question mark. It is a heuristic and was left out of 0.62.0 on purpose (ca. 1 Stunde)
+   whether it ends with a question mark. It is a heuristic and was left out of 0.62.0 on purpose
 5. (next) Investigate the reported `/effort effort max` session title appearing as command-name markup.
    Reproduce it and trace the title through the native registry, transcript title, CLI and widget.
-   Confirm the source before proposing a fix, then preserve the reproduction as a regression fixture
-   (ca. 30 minutes). On 2026-11-13 no current registry showed this title and no raw registry fixture was found.
-   On recurrence, capture `name`, `nameSource` and `sessionId` from the registry alongside the CLI row before
-   the native title changes; a transcript's `/effort` command alone does not establish the displayed title
+   Confirm the source before proposing a fix, then preserve the reproduction as a regression fixture. On 2026-11-13 no
+   current registry showed this title and no raw registry fixture was found. On recurrence, capture `name`, `nameSource`
+   and `sessionId` from the registry alongside the CLI row before the native title changes; a transcript's `/effort`
+   command alone does not establish the displayed title
 6. (low) Make *Jump to window* select the PhpStorm terminal tab a Claude Code session runs in. Today it only
    raises the project window, and PhpStorm has no action that selects a terminal tab by name, which
    `search_ide_actions "terminal"` showed on 2026-10-15. Spike the routes without a plugin in this order. First, a
@@ -57,28 +57,27 @@ priority.
    shell process is an ancestor of the session's pid, if PhpStorm 2026.2 still runs startup scripts. Second,
    `run_inspection_kts` through the PhpStorm MCP server calling `contentManager.setSelectedContent`. Third,
    `ActivateTerminalToolWindow` through MCP, which shows the terminal but not the tab. A plugin is the last
-   resort (spike ca. 1 Stunde)
+   resort
 12. (low) Show a privacy-reduced Agent ETA summary on the locked screen if a supported route keeps it simple. Proposed
     content: counts per state, the nearest ETA and usage percentages with reset times, with no session titles,
     labels, paths, prompts or account names. Candidate routes on Plasma 6.3.6, none tested yet, are an MPRIS player,
     which the lock screen's media controls (`lockscreen/MediaControls.qml` in the `org.kde.plasma.desktop` shell)
     already show and which would also appear in the panel's media widget; a wallpaper plugin selected for the lock
     screen that renders the summary; or a user-level override of the shell's lockscreen QML, which Plasma updates can
-    break. Drop the item if every route needs patched system files or a privileged helper. Evaluate the routes first
-    (ca. 30 minutes).
+    break. Drop the item if every route needs patched system files or a privileged helper. Evaluate the routes first.
 15. (low) A Claude Code session that a handoff started holds no ExitPlanMode approval, so moving it on to Codex forks
     a summary and plans again. Proposal: count such a session as approved from the completed handoff record that
-    started it with an approved plan (ca. 1 hour).
+    started it with an approved plan.
 16. (next) Investigate the modal still showing *Log in* after login. The original 2026-11-03 report says
     "shows login even after logging in"; the recorded interpretation was that the button failed while `/login`
-    worked. On 2026-11-13 the user confirmed that the account-menu login for `sri@ndcom.de` opened a terminal and
+    worked. On 2026-11-13 the user confirmed that the account-menu login for one account opened a terminal and
     browser, and the native auth-status classification was authenticated. Browser authorization was not completed
     for this check, so the reported post-login state remains unverified. On recurrence, compare native auth status,
-    account identity and the widget's cached state after login before changing the launch path (ca. 30 Minuten)
+    account identity and the widget's cached state after login before changing the launch path
 17. (low) Add a toggle for Claude Code's claude.ai push of permission prompts and questions
     (`inputNeededNotifEnabled`, off since 2026-11-04) next to the *Notify when* checkboxes. The key lives in
     `claude/settings.json` of bestcodename/ai, so a flip shows up there as a diff, like a `/config` change.
-    Proposal: an `agent-eta claude-push on|off|status` subcommand behind the checkbox (ca. 1 hour 30 minutes)
+    Proposal: an `agent-eta claude-push on|off|status` subcommand behind the checkbox
 18. (next, bug) The tray icon's notification badge seemed to show a wrong number, reported on 2026-11-05. No
     snapshot of that moment exists. Until 2.14.0 the badge left out every remote host's sessions, measured on
     2026-11-14; remote hosts shipped in 2.3.0 on the day of the report, so this presumably explains it.
@@ -88,18 +87,16 @@ priority.
     or the expectation is off. The same snapshot settles a Claude Code session shown under Needs you between
     turns while its background task ran (2026-11-12, not reproduced on 2.1.323 on 2026-11-13, where the registry
     reported `shell` and the session stayed in Working). Fix with a regression case in `test_model.py`
-    (ca. 30 Minuten)
 20. (low, proposal) Rename sessions from agent-eta, requested on 2026-11-05. Names are only read today, from
     Claude Code's `custom-title` or `ai-title` and Codex's thread name (see [docs/agent-eta.md](docs/agent-eta.md)).
     1. **`agent-eta rename <session> <name>`** plus a row action in the widget. It renames the session in its agent,
        for Claude Code presumably by typing `/rename <name>` into it rather than writing its transcript, and sets
        the Konsole tab title over D-Bus (`/Sessions/<n>`, next to `title` in `agent_eta_konsole.py`), which the
-       window caption follows. A PhpStorm terminal tab has no such route, see #6 (ca. 1 Stunde 30 Minuten)
+       window caption follows. A PhpStorm terminal tab has no such route, see #6
     2. **`agent-eta rename --all`**, which asks each idle session for the shortest fitting name of its current work,
        checks that the answer differs from every other session's name, and applies it through 1. A working session
        is skipped rather than interrupted, and the answer must not land in the session's own work as a turn of
        substance. Delivering the prompt needs the same input route as 1, through Konsole, tmux or dsh
-       (ca. 2 Stunden)
 22. (low, proposal) A desktop Codex thread drops out of the list while the desktop app is closed. Since 2.4.1 a
     `codex exec resume` of a desktop thread keeps it listed through the app's app-server, but with the app closed
     the exec's `SessionEnd` still removes it. On 2026-11-06 the thread "Deploy Docmost on Proxmox", which a Claude
@@ -107,7 +104,7 @@ priority.
     `source` `vscode` after a client's `SessionEnd` without a holder, idle until `SESSION_IDLE_TTL`, and let its row
     open `codex://threads/<id>`, which starts the app. It contradicts the rule in
     [docs/agent-eta.md](docs/agent-eta.md) that navigation never falls back to a desktop link without a verified
-    Codex process, so decide that rule first (ca. 1 Stunde)
+    Codex process, so decide that rule first
 23. (low, proposal) Support macOS in this repository rather than in a second one, asked on 2026-11-11. The hooks,
     the state directory, the Claude Code and Codex registry parsers, the usage windows and `list --json` (contract
     schema 1, fixtures in `test_fixtures/contract-v1/`) are standard-library Python without OS calls, and they
@@ -119,13 +116,13 @@ priority.
     has to match; read a session registry on a Mac before building on it.
     1. **Platform module.** `agent_eta_platform.py` holds the process probes (`proc_start`, `parent_of`, `comm_of`,
        the cmdline reads and the fd scan of `find_task_pid`), from `/proc` on Linux and from `ps` and `lsof` on
-       macOS; a `macos-latest` job in `.github/workflows/tests.yml` runs the suite (ca. 4 hours)
+       macOS; a `macos-latest` job in `.github/workflows/tests.yml` runs the suite
     2. **Menu bar frontend.** A SwiftBar plugin under `macos/` renders `agent-eta list --json --all` and is tested
        against the contract fixtures; a native SwiftUI app follows only if the plugin falls short, and it gets a
-       repository of its own only if its signing and release cycle demand one (ca. 2 hours)
+       repository of its own only if its signing and release cycle demand one
     3. **Managed sessions and handoff.** tmux runs on macOS, but the owned systemd scopes and `systemctl --user
        freeze` have no launchd equivalent; candidates are a process-group `SIGSTOP`/`SIGCONT` and a Terminal.app or
-       iTerm2 viewer through `osascript`. These stay Linux-only until 1 and 2 run (ca. 8 hours)
+       iTerm2 viewer through `osascript`. These stay Linux-only until 1 and 2 run
     4. **Distribution beyond this workstation.** On 2026-11-12 the skills marketplace Agensi.io offered by mail to
        list agent-eta's skills and commands for Claude Code, Cursor, Copilot and other agents, non-exclusive and free
        to list with 70 % of each sale. agent-eta ships no skill, command or plugin manifest today, since `install.sh`
@@ -135,8 +132,7 @@ priority.
        with `/plugin marketplace add bestcodename/agent-eta`; Codex keeps its hand-wired hooks; a third-party listing
        such as Agensi only once 1 and 2 run, because the tool is Linux- and KDE-bound until then. Before listing,
        survey the other marketplaces for skills and plugins and record for each the share of a sale that goes to the
-       author and to the platform, requested on 2026-11-13 (ca. 2 hours; the license ca. 10 minutes; the survey
-       ca. 30 minutes)
+       author and to the platform, requested on 2026-11-13
 24. (low, proposal) Install tmux 3.7c from trixie-backports on stefan-desktop and stefan-notebook and add it to the
     workstation setup of [bestcodename/ai](https://github.com/bestcodename/ai). On 2026-11-11 at 17:41:45
     `tmux detach-client -t /dev/pts/5`, run against a duplicate Konsole viewer, crashed the tmux 3.5a server and all
@@ -147,19 +143,19 @@ priority.
     `destroy-unattached` session without taking clients off it. tmux 3.7c guards that read; only master also takes the
     clients off first. agent-eta never detaches a client, and its viewers now close through `kill-session`, which takes
     clients off before destroying. The private server keeps 3.5a until it restarts, which ends every agent, so switch
-    while none runs and run the test suite against 3.7c first (ca. 15 Minuten). On 2026-11-13 a viewer on the desktop's
+    while none runs and run the test suite against 3.7c first. On 2026-11-13 a viewer on the desktop's
     3.5a server closed twice while its agent ran, right after another window's pane died (16:30:56, 16:32:17); on
     3.7c on 2026-11-17 an isolated server closed only the dead window's viewer. On recurrence capture
     `/proc/<server pid>/exe -V`, `list-clients`, `show-hooks -w -t <dead window>` and `journalctl --user` around it
 27. (low) Install Qt 6's `qmltestrunner` on stefan-desktop and add it to the workstation setup of
     [bestcodename/ai](https://github.com/bestcodename/ai). `test_qml.Qml.test_widget_qml` is skipped here on
-    2026-11-11 for lack of it, so widget changes are only tested on the notebook (ca. 10 Minuten)
+    2026-11-11 for lack of it, so widget changes are only tested on the notebook
 29. (next, proposal) Audit user-facing defaults and make useful behavior configurable through the existing widget
     settings and CLI configuration, requested on 2026-11-11. New widget sessions already have a CLI/desktop default
     and a one-launch menu override. Review session-click behavior, terminal and IDE commands, session visibility,
     notification rules and the model, effort and permission settings in #21. Reuse native client settings and
     existing environment overrides; keep process ownership and live-writer checks mandatory. Propose the remaining
-    options and their implementation effort after this audit (ca. 1 hour)
+    options and their implementation effort after this audit
 32. (next, proposal) Apply the global tooltip rule across Agent ETA, requested on 2026-11-11. The settings pages have
     their tooltips since 2.24.0, with the pattern of `configAppearance.qml` and the test
     `test_settings_controls_explain_themselves`. Open are the account and session context-menu actions in
@@ -167,78 +163,76 @@ priority.
     Explain purpose, effect or disabled state instead of repeating labels. Keep essential information visible and
     provide accessible names. Use `QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay` for native timing, with pointer
     hover and keyboard focus. Add focused QML coverage for both context menus, including focus and disabled states,
-    and check them in Plasma (ca. 1 hour)
+    and check them in Plasma
 33. (low, proposal) Offer Claude the same configurable CLI/desktop launch default and one-launch context-menu
     override as Codex, requested on 2026-11-11. Support both the saved default directory and a chosen directory,
     keep CLI as the initial default, and store each provider's preference independently. First verify the native
     desktop launch route on the target OS and whether it preserves the selected Claude account and project folder.
     If that route is unavailable, explain why instead of silently opening a different account. Reuse the existing
     launch pipeline and configuration; add focused command and QML tests for defaults, overrides, directory choice
-    and account isolation, plus tooltips under #32 (ca. 1 hour 30 minutes)
+    and account isolation, plus tooltips under #32
 34. (low, proposal) A flaky Python test. On 2026-11-12 one full run of `python3 -m unittest discover -s .` on
     stefan-notebook ended with `FAILED (failures=1)` and four reruns passed; the failing test was not captured. On the
     next failure, record its name with `python3 -m unittest discover -s . 2>&1 | grep -E '^(FAIL|ERROR):'` and fix
-    the race behind it (ca. 30 minutes)
+    the race behind it
 36. (proposal) Expand the usage progress bar's time span across repeated quota resets, requested on
     2026-11-12. For `n` seven-day usage periods, show a span of `n × 7 days` instead of always showing seven
     days. Anchor the expanded timeline to the actual reset deadlines of all relevant usage limits, including
     different accounts, reset times and window lengths, rather than multiplying nominal durations alone.
     Define how the period count initializes, increments and persists, and keep every reset boundary and the
     current period's usage readable. Cover differing deadlines, the first period, multiple resets and missing
-    history with tests (ca. 1 hour). Reuses the reset-boundary helper of #53, which comes first
+    history with tests. Reuses the reset-boundary helper of #53, which comes first
 38. (low, proposal) Rename the project to Agent Desk and the repository slug to `agent-desk`, requested on
     2026-11-13. The name should cover sessions, accounts, usage limits and handoffs. Verify the GitHub repository
     and any GitLab mirror mapping before renaming either service. Introduce `agent-desk` as the primary command
     while retaining `agent-eta` compatibility. Update package and widget display names, repository URLs,
-    installation, hooks and external callers without losing saved settings or runtime ownership (ca. 2 hours)
+    installation, hooks and external callers without losing saved settings or runtime ownership
 39. (proposal) Collapsible subtask bars in active session rows, requested on 2026-11-13. `SessionRow.qml` shows a
     `TaskRow` for every entry of `session.taskItems`. A widget setting chooses what a collapsed row keeps: all subtask
     bars, the longest and the earliest ETA, only the longest, or only the earliest; a click expands the row to all
     bars. Default all, placed on the Appearance settings page; test each mode, equal ETAs and a single entry
-    (ca. 30 minutes)
 40. (proposal) Open sessions on the device the user is using, requested on 2026-11-13. A click opens or raises a
     viewer on the machine whose widget was clicked, and a remote session opens through `ssh -t HOST agent-eta attach`
     (docs/agent-eta.md, Remote hosts).
     1. **Default device setting.** This machine, a host from `remote_hosts` or automatic, for new launches and for
-       attach; stored in `config.json` and the widget settings, default this machine (ca. 30 minutes)
+       attach; stored in `config.json` and the widget settings, default this machine
     2. **Automatic detection.** The current device is the one whose graphical session is unlocked and not idle
        (`loginctl show-session <id> -p Type -p LockedHint -p IdleHint`), read locally and over the existing BatchMode
        SSH; an ambiguous result falls back to the default, and `DISPLAY` is never forced on another host
-       (ca. 1 hour)
 41. (proposal) Close the gaps between the Codex and Claude Code integrations, requested on 2026-11-13. Known
     gaps are filed as #2 (Codex process match), #15 (handoff without ExitPlanMode approval), #22 (desktop Codex thread
     drops out) and #33 (Claude lacks the CLI/desktop launch default), and docs/agent-eta.md names more: Claude Code
     background agents and Monitor tasks are not recorded, a Codex thread shows only after its first hook, the Claude
     desktop app opens no specific session, and Codex has no plan-mode flag or command description. Proposal: a parity
     table per feature and provider in docs/agent-eta.md, each gap closed in agent-eta or marked as an upstream limit
-    with its evidence, and closable gaps filed or joined to the items above (ca. 1 hour for the table)
+    with its evidence, and closable gaps filed or joined to the items above
 42. (low, proposal) Compact `docs/agent-eta.md`, which passed 1000 lines with 2.14.0 (1005 on 2026-11-14) and grows
     further with the parity table of #41. Delete resolved notes, drop text later measurements superseded and merge
     sections that repeat each other, such as the remote-host facts spread over the contract, CLI and widget parts;
-    keep it one file (ca. 25 Minuten)
+    keep it one file
 44. (low, proposal) Show the source host of shared Claude usage in the account tooltip. Version 2.14.1
     selects newer peer readings for the same authenticated identity; source attribution is not displayed yet.
-    Preserve the native reading timestamp and local account actions (ca. 30 Minuten)
+    Preserve the native reading timestamp and local account actions
 47. (next, bug) An `agent-eta add` reminder stays with a session that moved or was continued under a new ID, as a
     grey `unknown` task-only row under the old name, while the continuation sinks to Dormant without it. On
-    2026-11-17 the desktop listed `unknown … claude migrate-sri-servers-proxmox` at 18:55 after an account move. At
+    2026-11-17 the desktop listed `unknown … claude <session name>` at 18:55 after an account move. At
     22:15 the notebook listed reminder `add-ff9d1cc5` (vm104 balloon reboot, due 09:45) as `stefanr-98`, bound to
-    session `63b1cb88`, whose pid 4095252 ended at 19:38:31. A `claude bg-spare` process (pid 76691, ndcnet) started
-    the same second and continued it as `1703c3ed`, which listed as dormant "SRI servers Proxmox migration". The
+    session `63b1cb88`, whose pid 4095252 ended at 19:38:31. A `claude bg-spare` process (pid 76691, another account)
+    started the same second and continued it as `1703c3ed`, which listed as dormant under its own title. The
     continuation's transcript holds all 868 entry `uuid`s of the old one but no lineage key, and rewrites
     `sessionId`. Proposal: for a reminder whose session has no live process, look for a live Claude session whose
     transcript contains the old transcript's last `uuid` and re-own the reminder to it. `agent-eta handoff` and
-    `account-tabs` re-own directly, and a host move carries reminders in the tabs file (ca. 1 Stunde 15 Minuten).
+    `account-tabs` re-own directly, and a host move carries reminders in the tabs file.
     Seen twice on 2026-12-01 and raised to next. The second case was a file handover, which no transcript match
-    covers. The coordinator `962753d2` (`stefanr-39`, claude@ndcnet.de, pid 684572) wrote a handover file and
-    launched a fresh session on sri@ndcom.de with `agent-eta account launch`, then ended. Its Codex queue reminder
+    covers. The coordinator `962753d2` (`stefanr-39`, account B, pid 684572) wrote a handover file and
+    launched a fresh session on account A with `agent-eta account launch`, then ended. Its Codex queue reminder
     `add-7772ec47` kept a grey `unknown` row under `stefanr-39` (`gate_reason` "it has no running session"), and
     `agent-eta set` has no owner option, so the new session could only `done` and re-`add` it. Fix first, before
     the transcript match: render a reminder whose owner has no live process as its own row under its label, marked
     as orphaned, and add `agent-eta adopt <id>` that moves it to the calling session, documented for handover
-    files (ca. 55 Minuten)
+    files
 48. (low, proposal) Split `agent-eta`, which is past the 2000-line refactor mark, by moving the Claude and Codex
-    collectors into `agent_eta_collect.py` (ca. 1 Stunde)
+    collectors into `agent_eta_collect.py`
 49. (proposal) Show a plan completion meter with the percentage and completed step count in each applicable
     session row of the Agent ETA modal. Reuse the progress data behind the Claude Code CLI status line so both
     displays agree. Check whether the Codex CLI can show the same meter for Codex sessions, and add it if a
@@ -253,13 +247,13 @@ priority.
     by hover, so tooltips (#32) and context menus still expose it. In the usage section, also remove redundant
     labels and repeated values across account rows; a blocked row already shows only the bar that ends its block
     since 2.23.0. Inventory every row element first and sort it into
-    essential, hover and wide; cover both layouts and hover or focus states with QML tests (ca. 1 hour 30 minutes)
+    essential, hover and wide; cover both layouts and hover or focus states with QML tests
 53. (next) Show per account how many resets of each usage window are left, for Codex and Claude, requested on
-    2026-11-19 with raised priority (ca. 45 Minuten). Pure calculation, no history: the resets of a window from
+    2026-11-19 with raised priority. Pure calculation, no history: the resets of a window from
     now up to a horizon are the `k >= 0` with `resets_at + k * minutes * 60 <= horizon`, 0 when `resets_at` lies
     past it, none for a window without a known reset or one whose reset already passed (usage_view() treats it as
     unknown). Calculated on 2026-11-19 at 14:00 with 01.12. 00:00 local as horizon: codex `7d` (24.11. 09:29) 1,
-    `5h` (20:11) 54; `claude@ndcnet.de` `7d` 2, `5h` 55; `sri@ndcom.de` `7d` 2, `5h` none, its 01:00 reset passed
+    `5h` (20:11) 54; Claude account B `7d` 2, `5h` 55; account A `7d` 2, `5h` none, its 01:00 reset passed
     - **Linked to #36.** Both rest on the same reset arithmetic: the reset boundaries of a window between now and
       a horizon. Build #53 first with one helper in `agent_eta_model.py` that yields those boundaries; #53 counts
       them, #36 draws them as the extended timeline
@@ -273,7 +267,7 @@ priority.
       across the DST change on 2026-10-25, month end in local time; `test_plasmoid.mjs`: the label
 
 54. (next, bug) A local run that Claude Code starts gets an unrecognizable row and a wrong jump target, seen on
-    2026-11-19 (ca. 1 Stunde). `run-local.sh` calls `agent-eta add --agent local --pid $$` from the Claude
+    2026-11-19. `run-local.sh` calls `agent-eta add --agent local --pid $$` from the Claude
     session's Bash, and `cmd_add` stores `current_session()`, so the task carries that Claude session's id, pid and
     name. The model then builds a synthetic `local` row named `docs-d6` after the Claude session instead of the
     label `qwen3-coder:30b-a3b-q4_K_M on agent-eta`, with the Claude pid 517727 rather than goose's. Its
@@ -285,7 +279,7 @@ priority.
     raises the terminal or PhpStorm window of the session that started it, which needs a `parent` field.
     Jump not clicked yet; the wrong target is read from `list --json`
 
-55. (proposal) Configurable decimal places for the shown usage percent, requested on 2026-11-20 (ca. 20 Minuten).
+55. (proposal) Configurable decimal places for the shown usage percent, requested on 2026-11-20.
     Only the JetBrains AI window carries a fraction: `list --json` on 2026-11-20 read `98.96986633093525` for
     `claude/jetbrains-ai`, while Claude (`46.0`, `8.0`, `100.0`) and Codex (`0`, `100`) report whole percents, so
     a decimal there would only print `.0`. Proposal: one `usage_decimals` setting (0 to 2, default 0) in
@@ -293,75 +287,72 @@ priority.
     applied by the CLI `percent()` and the widget `percent()` to fractional readings only. The block cutoff keeps
     comparing the whole percent, so a shown `98.97%` against a 99 % cutoff still counts as blocked
 
-56. (proposal) The managed tmux server keeps a dead `SSH_AUTH_SOCK`, measured on 2026-12-01 (ca. 15 Minuten).
+56. (proposal) The managed tmux server keeps a dead `SSH_AUTH_SOCK`, measured on 2026-12-01.
     Started from an SSH session, the server holds that session's forwarded agent socket (`/tmp/ssh-*`) in its
     global environment, so every later agent session fails ssh and git push with `Permission denied (publickey)`
     once the connection ends. Both hosts were affected: the notebook's server started 2026-12-01 00:10:12, the
     desktop's 2026-11-30 23:17:51, and both sockets were gone. Proposal: point it at the host's own agent
     (`/run/user/1000/openssh_agent`) when the server starts
 
-59. (proposal, test) Four tmux tests fail when the suite runs over SSH on stefan-notebook, seen on 2026-12-01
-    (ca. 25 Minuten). `test_tmux.ServerUnit` (three viewer tests) and
+59. (proposal, test) Four tmux tests fail when the suite runs over SSH on stefan-notebook, seen on 2026-12-01.
+    `test_tmux.ServerUnit` (three viewer tests) and
     `test_handoff_e2e.ManagedHandoff.test_completed_handoff_survives_controller_exit_and_viewer_detachment` get
-    `opened: True` from `attach()` where they expect `False`, with `TERM=dumb`, no tty and tmux 3.7c. The same
-    four fail on a clean `a12f956`, while CI passed on that commit. Find the environment dependency and make the
-    tests independent of it
+    `opened: True` from `attach()` where they expect `False`, with `TERM=dumb`, no tty and tmux 3.7c. The same four fail
+    on a clean `a12f956`, while CI passed on that commit. Find the environment dependency and make the tests independent
+    of it
 
-60. (proposal) Open a headless `codex exec` row as a read-only live view, requested on 2026-12-01
-    (ca. 45 Minuten). On stefan-notebook six `codex exec` runs from systemd timers and `run-queue.sh` were listed
-    as `working`, but they have no tty and no window, so *Open* has no target. Proposal: for such a row, open a
-    terminal that follows the run's rollout under `~/.codex/sessions/` read-only (messages and tool calls, not raw
-    JSON), never `codex resume`, which would join the thread. Tests: the row's target, and the formatter on a
-    recorded rollout
+60. (proposal) Open a headless `codex exec` row as a read-only live view, requested on 2026-12-01. On stefan-notebook
+    six `codex exec` runs from systemd timers and `run-queue.sh` were listed as `working`, but they have no tty and no
+    window, so *Open* has no target. Proposal: for such a row, open a terminal that follows the run's rollout under
+    `~/.codex/sessions/` read-only (messages and tool calls, not raw JSON), never `codex resume`, which would join the
+    thread. Tests: the row's target, and the formatter on a recorded rollout
 
-61. (proposal, bug) `agent-eta handoff --dry-run` accepts an unknown Claude account, seen on 2026-12-01
-    (ca. 15 Minuten). `--account sri` passed the dry run, and the real run from a timer at 03:31 was refused
-    with `claude-account: no account sri`, because the account is named `sri@ndcom.de`. Proposal: resolve the
-    account against `claude-account list` in the dry run too, and accept a unique prefix or the local part of
-    the e-mail. Tests: an unknown name fails the dry run, `sri` resolves to `sri@ndcom.de`
+61. (proposal, bug) `agent-eta handoff --dry-run` accepts an unknown Claude account, seen on 2026-12-01. `--account me`
+    passed the dry run, and the real run from a timer at 03:31 was refused with `claude-account: no account me`, because
+    the account is named `me@example.org`. Proposal: resolve the account against `claude-account list` in the dry run
+    too, and accept a unique prefix or the local part of the e-mail. Tests: an unknown name fails the dry run, `me`
+    resolves to `me@example.org`
 
-62. (proposal) `workspace` sync ignores viewers of remote sessions and never prunes desktops, seen on 2026-12-01
-    (ca. 1 Stunde 25 Minuten). `host-sync desktops desktop --direction pull` from stefan-notebook skipped all four
-    agent Konsoles of stefan-desktop with "No unique destination window", also after `agent-eta attach --host
-    desktop claude:<id>` had opened a notebook viewer for each, because `annotate` only maps local tmux clients and
-    an SSH viewer's Konsole gets no `session`. Five empty ticket desktops on the notebook also stayed, since
-    destination-only desktops are kept by design. Both were finished by hand with `kdotool set_desktop_for_window`
-    and KWin's `removeDesktop`. Proposal:
+62. (proposal) `workspace` sync ignores viewers of remote sessions and never prunes desktops, seen on 2026-12-01.
+    `host-sync desktops desktop --direction pull` from stefan-notebook skipped all four agent Konsoles of stefan-desktop
+    with "No unique destination window", also after `agent-eta attach --host desktop claude:<id>` had opened a notebook
+    viewer for each, because `annotate` only maps local tmux clients and an SSH viewer's Konsole gets no `session`. Five
+    empty ticket desktops on the notebook also stayed, since destination-only desktops are kept by design. Both were
+    finished by hand with `kdotool set_desktop_for_window` and KWin's `removeDesktop`. Proposal:
     - **Identify SSH viewers.** In `annotate`, map a dedicated Konsole whose single tab runs
       `ssh … agent-eta attach --host HOST claude:<id>` to that session, so it matches the source's local viewer
     - **Open missing viewers.** `workspace apply --open-viewers` attaches a viewer for each source session that has
       none on the destination before placing, through the existing `attach --host`
     - **Prune empty desktops.** `workspace apply --prune` removes destination-only desktops without windows; never
       one holding a window. Tests: SSH viewer annotation, open-then-place, prune skips an occupied desktop
-63. (proposal) Scale the usage cutoff by the number of running or open sessions, requested on 2026-12-01
-    (ca. 45 Minuten). An option, enabled by default, lowers each account's configurable cutoff by a per-session
-    step, such as 3 % per session, so ten open sessions block at 70 % instead of 97 %. Each session then keeps
-    headroom to finish its turn before the window runs out. Needs a floor and a setting for the step
+63. (proposal) Scale the usage cutoff by the number of running or open sessions, requested on 2026-12-01. An option,
+    enabled by default, lowers each account's configurable cutoff by a per-session step, such as 3 % per session, so ten
+    open sessions block at 70 % instead of 97 %. Each session then keeps headroom to finish its turn before the window
+    runs out. Needs a floor and a setting for the step
 64. (next, bug) A session that waits out a usage limit through a shell shows as working, not blocked, reported on
-    2026-12-01 (ca. 30 Minuten). Some handoff waits run a background shell (a `sleep` until the reset) and some do
+    2026-12-01. Some handoff waits run a background shell (a `sleep` until the reset) and some do
     not; with the shell the session row reads working while the account is at 100 %. Seen on stefan-notebook with
-    dq8-metal-slime-analysis waiting for the Codex 18:01 and claude@ndcnet.de 18:30 resets. Fix: a session whose
+    dq8-metal-slime-analysis waiting for the Codex 18:01 and Claude 18:30 resets. Fix: a session whose
     only activity is a wait on its own exhausted account counts as blocked
-65. (proposal) Let `account launch` place the new session on a named KDE virtual desktop, requested on 2026-12-02
-    (ca. 25 Minuten). A `--desktop NAME` option creates the desktop or reuses one of that name, and moves the
-    viewer there. On 2026-12-02 the Nivona review's viewer opened as a tab in an existing Konsole on desktop 1, so
-    it could not be moved without moving other sessions; `attach --json` reported the PIDs but no window id
+65. (proposal) Let `account launch` place the new session on a named KDE virtual desktop, requested on 2026-12-02. A
+    `--desktop NAME` option creates the desktop or reuses one of that name, and moves the viewer there. On 2026-12-02
+    the Nivona review's viewer opened as a tab in an existing Konsole on desktop 1, so it could not be moved without
+    moving other sessions; `attach --json` reported the PIDs but no window id
 66. (proposal) A pace mode that keeps the 5h window at its tick and spreads the rest of the 7d window over the 5h
-    windows left until its reset, including a last one, requested on 2026-12-02 (ca. 30 Minuten). Today `pace` blocks
+    windows left until its reset, including a last one, requested on 2026-12-02. Today `pace` blocks
     as soon as 7d is ahead of its tick, which halts all work for days once 7d ran ahead. Budget:
     7d allowed = used at start + (100 − used at start) × elapsed / remaining; option on `pace`, e.g. `--spread-7d`
-67. (proposal) A pace gate across accounts that follows the next account to unblock, requested on 2026-12-02
-    (ca. 30 Minuten). `agent-eta pace claude --window 5h` checks every Claude account, exits 0 naming the account
-    whose 5h window is on pace, and with `--wait` sleeps until the first one catches up or resets. A session or batch
-    then moves there by handoff. Global rule "A paced Claude session follows the 5h pace of the next account to
-    unblock" in bestcodename/ai `claude/CLAUDE.md`
-68. (proposal) `account launch` into a folder the Claude account has not trusted dies silently, found on 2026-12-08
-    (ca. 25 Minuten). Claude stops at its trust dialog with „No, exit“ preselected, the pane exited within a
-    second with status 0 and the pane-died hook closed the viewer, so the launch printed nothing and left no record
-    (sri@ndcom.de, `~/PhpstormProjects/ndcom/intern/ndcnet-portal`, 14:18:12; a trusted parent such as `~` does not
-    cover the folder). Check `projects[<dir>].hasTrustDialogAccepted` in the account's `.claude.json` before the
-    launch and refuse with "trust <dir> first: start claude there and answer the dialog", or keep the pane and
-    report its exit during the first seconds
+67. (proposal) A pace gate across accounts that follows the next account to unblock, requested on 2026-12-02.
+    `agent-eta pace claude --window 5h` checks every Claude account, exits 0 naming the account whose 5h window is on
+    pace, and with `--wait` sleeps until the first one catches up or resets. A session or batch then moves there by
+    handoff. Global rule "A paced Claude session follows the 5h pace of the next account to unblock" in bestcodename/ai
+    `claude/CLAUDE.md`
+68. (proposal) `account launch` into a folder the Claude account has not trusted dies silently, found on 2026-12-08.
+    Claude stops at its trust dialog with „No, exit“ preselected, the pane exited within a second with status 0 and the
+    pane-died hook closed the viewer, so the launch printed nothing and left no record (14:18:12; a trusted parent such
+    as `~` does not cover the folder). Check `projects[<dir>].hasTrustDialogAccepted` in the account's `.claude.json`
+    before the launch and refuse with "trust <dir> first: start claude there and answer the dialog", or keep the pane
+    and report its exit during the first seconds
 69. (proposal) Review turn-completion bell configuration for Agent ETA launches and viewers. On
     stefan-notebook, an already-running direct Codex CLI session continued to produce a turn-end
     bell after `[tui] notifications = false` was saved. The local workaround applied
@@ -372,7 +363,7 @@ priority.
     and question alerts separately on existing and new viewers.
 
 70. (next, proposal) Log every ended ETA entry as estimate against actual, requested on 2026-12-09, to calibrate
-    future ETAs (ca. 45 Minuten). The report lives in `estimate` of bestcodename/ai (its item 115). Today `--eta` is a
+    future ETAs. The report lives in `estimate` of bestcodename/ai (its item 115). Today `--eta` is a
     free value, `estimate` is never called, and `cmd_set` overwrites `due`, so the first estimate is lost.
     1. **Entry.** `make_entry` stores `eta_initial`; `cmd_set` increments `revisions`.
     2. **Log.** One helper replaces the entry `remove()` calls (`done`, `run`, `turn`, hook ends, dead-holder
@@ -381,16 +372,16 @@ priority.
     3. Tests per removal path, docs in [docs/agent-eta.md](docs/agent-eta.md).
 
 71. (proposal) Usage probe without Remote Control, found on 2026-12-11 for `claude_usage_probe`. With shared
-    `remoteControlAtStartup: true`, each probe start registers a Remote Control session (`sri@ndcom.de`). The
+    `remoteControlAtStartup: true`, each probe start registers a Remote Control session. The
     override `--settings '{"remoteControlAtStartup": false}'` (2.28.1–2.28.3) suppressed `rate_limits` in the status
-    line payload for `claude@ndcnet.de` (Claude Code 2.1.340): 4 starts with it gave none in 45–120 s, 2 alternating
-    starts without it gave them after 31 and 32 s; ndcnet logged 0 bridge sessions either way, sri worked once with
+    line payload for account B (Claude Code 2.1.340): 4 starts with it gave none in 45–120 s, 2 alternating
+    starts without it gave them after 31 and 32 s; B logged 0 bridge sessions either way, account A worked once with
     it. Revisit only on a trigger: the Remote Control entries bother the user, or a new Claude Code version. Then
-    re-test the override on ndcnet first; alternatives are an env switch or a `.claude/settings.json` in the probe
-    folder (untested) (ca. 30 Minuten).
+    re-test the override on account B first; alternatives are an env switch or a `.claude/settings.json` in the probe
+    folder (untested).
 
 72. (proposal) Split `test_agent_eta.py` (1883 lines, over 1000) by area, when the file is next changed
-    substantially (ca. 1 Stunde).
+    substantially.
 
 73. (proposal) Indent whole sessions below the session that steers them, requested on 2026-12-22. Task bars already
     sit indented under their session (`TaskRow.qml`), but every session is a top-level row, so an orchestrator, its
@@ -403,16 +394,21 @@ priority.
        session. A deputy takes over all steered sessions in one call and hands them back the same way
     2. **Contract.** `build_snapshot()` adds `parent` (session key or null) and `depth` to each session, an addition
        within schema 1. #54 needs the same `parent` field for its local rows, so build it once
-    3. **Order.** Sections sort by state, so an orchestrator and its sessions often fall into different ones. Proposal:
-       the group stands together in the section of its most urgent member, sorted by that member, with the parent
-       first; a steered session that waits for an answer then stays under Needs you. Section counts, tray badge and
-       notifications keep counting single sessions. Decide this before building
+    3. **Order, configurable.** Sections sort by state, so an orchestrator and its sessions often fall into different
+       ones. A setting `session_groups` in `config.json`, set with `agent-eta config set` and on the widget page
+       *Sessions*, chooses the placement, so the CLI and the widget agree:
+       - `urgent` (proposed default): the group stands together in the section of its most urgent member, sorted by
+         that member, with the parent first; a steered session that waits for an answer pulls it up to Needs you
+       - `parent`: the group stands together in the section of its parent
+       - `section`: every session stays in the section of its own state, indented only when its parent is there too
+       - `off`: the flat list of today
+
+       Section counts, tray badge and notifications keep counting single sessions in every mode
     4. **Edge cases.** A parent that ended passes its sessions to its own parent, otherwise they return to the top
        level. The link follows a session that continues under a new ID (#47). A cycle is refused. A dormant or stopped
        session stays in its folded section. A parent on another host is matched after `merge()` in
        `agent_eta_remote.py`; without it the session is top level
     5. **Display.** `SessionRow.qml` gets a left margin of `depth` grid units, like the task bars, and
-       `render_sessions()` indents the SESSION column. A setting switches back to the flat list. Collapsing a group
-       reuses the control of #39
-    6. **Tests.** `test_model.py`: two levels, ended parent, cycle, urgent member, dormant member; `test_remote.py`:
-       parent on another host; `test_plasmoid.mjs` and `test_qml`: margin per depth and the flat setting
+       `render_sessions()` indents the SESSION column. Collapsing a group reuses the control of #39
+    6. **Tests.** `test_model.py`: two levels, ended parent, cycle, dormant member and each `session_groups` mode;
+       `test_remote.py`: parent on another host; `test_plasmoid.mjs` and `test_qml`: margin per depth

@@ -13,7 +13,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - TODO 68, launch into an untrusted folder
 - TODO 71, usage probe without Remote Control
 - TODO 72, split test_agent_eta.py
-- TODO 73, sessions indented below the session that steers them
+- TODO 73, sessions indented below the session that steers them, with a configurable group placement
+
+### Removed
+
+- TODO: inline effort estimates and account addresses (public repo)
 
 ## [2.28.4] - 2026-12-11
 
