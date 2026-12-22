@@ -415,3 +415,17 @@ priority.
     `waiting_for` and `progress` per session, so the command reads that and never pane text. A hand-written loop over
     pane text took "ran 15 shell commands" in the transcript for a running background shell and reported a finished
     turn 20 minutes late. Options `--until idle,waiting,exit,progress` and `--timeout`, one exit code per reason
+75. (high, next) Know the redeemable usage resets of every account, requested on 2026-12-22. These are the resets a
+    user can spend to refill a limit early, unlike the scheduled window resets that #53 counts. Build it before #53
+    - **Codex, measured on 2026-12-22.** `account/rateLimits/read`, which `codex_read()` already calls, returns
+      `rateLimitResetCredits` with `availableCount` and `credits`. The count read 0, so the fields of a credit are
+      not seen yet. The separate method `account/rateLimitResetCredit/consume` spends one and is never called by a
+      reading
+    - **Claude, source open.** Claude Code 2.1.355 has `/limit-reset`, whose texts name the resets left and a date
+      to use them by. `usage-state.json` and the account's `.claude.json` show no such count. Find a read-only
+      source first; until then show the count as unknown, never as 0
+    - **Show.** Count and earliest expiry per account in `list --json`, the CLI usage table and the widget's account
+      row, with a hint when an account is blocked and a reset is left, or when one is about to expire
+    - **Pace.** Decide whether `agent-eta pace` counts a reset left as extra quota. Spending one stays the user's
+      action
+    - **Tests.** Codex count of 0, several credits, the field missing in an older CLI, and an unknown Claude count

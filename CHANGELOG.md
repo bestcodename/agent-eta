@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - TODO 71, usage probe without Remote Control
 - TODO 72, split test_agent_eta.py
 - TODO 73, sessions indented below the session that steers them, with a configurable group placement
+- TODO 75, redeemable usage resets per account
 
 ### Changed
 
