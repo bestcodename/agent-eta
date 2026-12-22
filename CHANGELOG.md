@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - TODO 72, split test_agent_eta.py
 - TODO 73, sessions indented below the session that steers them, with a configurable group placement
 
+### Changed
+
+- tests: invented accounts and paths
+- `TODO.md`, `docs/`: descriptions shortened
+
 ### Removed
 
 - TODO: inline effort estimates and account addresses (public repo)

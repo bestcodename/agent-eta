@@ -336,7 +336,7 @@ class AttachTest(unittest.TestCase):
         self.assertEqual(remote.attach("desktop", "codex:t1", False, proc=str(self.proc))["opened"], False)
 
     def test_a_manual_viewer_accepts_the_cli_on_path_or_at_an_absolute_path(self):
-        for cli in ("agent-eta", "/home/stefanr/.local/bin/agent-eta", "~/.local/bin/agent-eta"):
+        for cli in ("agent-eta", "/home/user/.local/bin/agent-eta", "~/.local/bin/agent-eta"):
             with self.subTest(cli=cli), mock.patch.object(remote, "open_terminal") as open_terminal:
                 path = self.proc / str(os.getpid())
                 path.mkdir(exist_ok=True)
@@ -348,7 +348,7 @@ class AttachTest(unittest.TestCase):
 
     def test_a_manual_viewer_still_requires_the_same_ssh_host_command_and_source(self):
         changed = ((0, "/usr/bin/not-ssh"), (1, "-T"), (2, "other-host"),
-                   (3, "/home/stefanr/.local/bin/not-agent-eta"), (4, "list"), (5, "codex:other"))
+                   (3, "/home/user/.local/bin/not-agent-eta"), (4, "list"), (5, "codex:other"))
         candidates = []
         for index, value in changed:
             argv = list(self.argv)

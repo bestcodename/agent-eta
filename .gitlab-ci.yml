@@ -1,4 +1,4 @@
-# Adapted from hetzner-api-server-export's Python job and sdwa5-dsp's Node job.
+# A Python job and a Node job.
 # The QML image and packages match .github/workflows/tests.yml.
 stages:
   - test

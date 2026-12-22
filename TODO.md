@@ -99,7 +99,7 @@ priority.
        substance. Delivering the prompt needs the same input route as 1, through Konsole, tmux or dsh
 22. (low, proposal) A desktop Codex thread drops out of the list while the desktop app is closed. Since 2.4.1 a
     `codex exec resume` of a desktop thread keeps it listed through the app's app-server, but with the app closed
-    the exec's `SessionEnd` still removes it. On 2026-11-06 the thread "Deploy Docmost on Proxmox", which a Claude
+    the exec's `SessionEnd` still removes it. On 2026-11-06 a thread, which a Claude
     session drives with `codex exec resume`, vanished after each turn that way. Proposal: keep a thread with
     `source` `vscode` after a client's `SessionEnd` without a holder, idle until `SESSION_IDLE_TTL`, and let its row
     open `codex://threads/<id>`, which starts the app. It contradicts the rule in
@@ -123,22 +123,20 @@ priority.
     3. **Managed sessions and handoff.** tmux runs on macOS, but the owned systemd scopes and `systemctl --user
        freeze` have no launchd equivalent; candidates are a process-group `SIGSTOP`/`SIGCONT` and a Terminal.app or
        iTerm2 viewer through `osascript`. These stay Linux-only until 1 and 2 run
-    4. **Distribution beyond this workstation.** On 2026-11-12 the skills marketplace Agensi.io offered by mail to
-       list agent-eta's skills and commands for Claude Code, Cursor, Copilot and other agents, non-exclusive and free
-       to list with 70 % of each sale. agent-eta ships no skill, command or plugin manifest today, since `install.sh`
-       links the tool and the hooks are wired by hand in `~/.claude/settings.json` and `~/.codex/hooks.json`, and the
-       public repository has no license. Proposal: a license first; then a Claude Code plugin in this repository whose
+    4. **Distribution beyond this workstation.** agent-eta ships no skill, command or plugin manifest today,
+       since `install.sh` links the tool and the hooks are wired by hand in `~/.claude/settings.json` and `~/.codex/hooks.json`.
+       Proposal: a Claude Code plugin in this repository whose
        `hooks/hooks.json` replaces the hand wiring and whose `.claude-plugin/marketplace.json` makes it installable
        with `/plugin marketplace add bestcodename/agent-eta`; Codex keeps its hand-wired hooks; a third-party listing
        such as Agensi only once 1 and 2 run, because the tool is Linux- and KDE-bound until then. Before listing,
        survey the other marketplaces for skills and plugins and record for each the share of a sale that goes to the
        author and to the platform, requested on 2026-11-13
-24. (low, proposal) Install tmux 3.7c from trixie-backports on stefan-desktop and stefan-notebook and add it to the
+24. (low, proposal) Install tmux 3.7c from trixie-backports on the desktop and the notebook and add it to the
     workstation setup of [bestcodename/ai](https://github.com/bestcodename/ai). On 2026-11-11 at 17:41:45
     `tmux detach-client -t /dev/pts/5`, run against a duplicate Konsole viewer, crashed the tmux 3.5a server and all
-    four Claude sessions in its panes died. The backtrace of core 3000632 (Debian debuginfod) shows the SIGSEGV in
+    four Claude sessions in its panes died. The backtrace (Debian debuginfod) shows the SIGSEGV in
     `server_client_check_modes`, which reads `c->session->curw->window`; the crashing client is `/dev/pts/5` with
-    `CLIENT_EXIT_DETACH`, and its session `view-80b5f2bfc101` was already destroyed (`curw` NULL, no references).
+    `CLIENT_EXIT_DETACH`, and its session was already destroyed (`curw` NULL, no references).
     In 3.5a `server_client_detach` leaves `c->session` set and `server_check_unattached` destroys the
     `destroy-unattached` session without taking clients off it. tmux 3.7c guards that read; only master also takes the
     clients off first. agent-eta never detaches a client, and its viewers now close through `kill-session`, which takes
@@ -147,7 +145,7 @@ priority.
     3.5a server closed twice while its agent ran, right after another window's pane died (16:30:56, 16:32:17); on
     3.7c on 2026-11-17 an isolated server closed only the dead window's viewer. On recurrence capture
     `/proc/<server pid>/exe -V`, `list-clients`, `show-hooks -w -t <dead window>` and `journalctl --user` around it
-27. (low) Install Qt 6's `qmltestrunner` on stefan-desktop and add it to the workstation setup of
+27. (low) Install Qt 6's `qmltestrunner` on the desktop and add it to the workstation setup of
     [bestcodename/ai](https://github.com/bestcodename/ai). `test_qml.Qml.test_widget_qml` is skipped here on
     2026-11-11 for lack of it, so widget changes are only tested on the notebook
 29. (next, proposal) Audit user-facing defaults and make useful behavior configurable through the existing widget
@@ -172,7 +170,7 @@ priority.
     launch pipeline and configuration; add focused command and QML tests for defaults, overrides, directory choice
     and account isolation, plus tooltips under #32
 34. (low, proposal) A flaky Python test. On 2026-11-12 one full run of `python3 -m unittest discover -s .` on
-    stefan-notebook ended with `FAILED (failures=1)` and four reruns passed; the failing test was not captured. On the
+    the notebook ended with `FAILED (failures=1)` and four reruns passed; the failing test was not captured. On the
     next failure, record its name with `python3 -m unittest discover -s . 2>&1 | grep -E '^(FAIL|ERROR):'` and fix
     the race behind it
 36. (proposal) Expand the usage progress bar's time span across repeated quota resets, requested on
@@ -216,17 +214,16 @@ priority.
 47. (next, bug) An `agent-eta add` reminder stays with a session that moved or was continued under a new ID, as a
     grey `unknown` task-only row under the old name, while the continuation sinks to Dormant without it. On
     2026-11-17 the desktop listed `unknown … claude <session name>` at 18:55 after an account move. At
-    22:15 the notebook listed reminder `add-ff9d1cc5` (vm104 balloon reboot, due 09:45) as `stefanr-98`, bound to
-    session `63b1cb88`, whose pid 4095252 ended at 19:38:31. A `claude bg-spare` process (pid 76691, another account)
-    started the same second and continued it as `1703c3ed`, which listed as dormant under its own title. The
-    continuation's transcript holds all 868 entry `uuid`s of the old one but no lineage key, and rewrites
+    22:15 the notebook listed a reminder bound to a session whose process ended at 19:38:31. A `claude bg-spare`
+    process of another account started the same second and continued it under a new ID, which
+    listed as dormant under its own title. The continuation's transcript holds all 868 entry `uuid`s of the old one but no lineage key, and rewrites
     `sessionId`. Proposal: for a reminder whose session has no live process, look for a live Claude session whose
     transcript contains the old transcript's last `uuid` and re-own the reminder to it. `agent-eta handoff` and
     `account-tabs` re-own directly, and a host move carries reminders in the tabs file.
     Seen twice on 2026-12-01 and raised to next. The second case was a file handover, which no transcript match
-    covers. The coordinator `962753d2` (`stefanr-39`, account B, pid 684572) wrote a handover file and
-    launched a fresh session on account A with `agent-eta account launch`, then ended. Its Codex queue reminder
-    `add-7772ec47` kept a grey `unknown` row under `stefanr-39` (`gate_reason` "it has no running session"), and
+    covers. The coordinator wrote a handover file and
+    launched a fresh session on account A with `agent-eta account launch`, then ended. Its reminder
+    kept a grey `unknown` row under its name (`gate_reason` "it has no running session"), and
     `agent-eta set` has no owner option, so the new session could only `done` and re-`add` it. Fix first, before
     the transcript match: render a reminder whose owner has no live process as its own row under its label, marked
     as orphaned, and add `agent-eta adopt <id>` that moves it to the calling session, documented for handover
@@ -269,8 +266,8 @@ priority.
 54. (next, bug) A local run that Claude Code starts gets an unrecognizable row and a wrong jump target, seen on
     2026-11-19. `run-local.sh` calls `agent-eta add --agent local --pid $$` from the Claude
     session's Bash, and `cmd_add` stores `current_session()`, so the task carries that Claude session's id, pid and
-    name. The model then builds a synthetic `local` row named `docs-d6` after the Claude session instead of the
-    label `qwen3-coder:30b-a3b-q4_K_M on agent-eta`, with the Claude pid 517727 rather than goose's. Its
+    name. The model then builds a synthetic `local` row named after the Claude session instead of the
+    label `qwen3-coder:30b-a3b-q4_K_M on agent-eta`, with the Claude pid rather than goose's. Its
     `project_root` is `~/PhpstormProjects/private`, because `project_root()` takes the first level below
     `PROJECTS_ROOT` before the `.git` probe when the repository is not among PhpStorm's recent projects, so a cwd of
     `agent-eta/.handoff/wt` lands on `private`. Proposal: an `add` with an `--agent` other than the caller's
@@ -294,14 +291,14 @@ priority.
     desktop's 2026-11-30 23:17:51, and both sockets were gone. Proposal: point it at the host's own agent
     (`/run/user/1000/openssh_agent`) when the server starts
 
-59. (proposal, test) Four tmux tests fail when the suite runs over SSH on stefan-notebook, seen on 2026-12-01.
+59. (proposal, test) Four tmux tests fail when the suite runs over SSH on the notebook, seen on 2026-12-01.
     `test_tmux.ServerUnit` (three viewer tests) and
     `test_handoff_e2e.ManagedHandoff.test_completed_handoff_survives_controller_exit_and_viewer_detachment` get
     `opened: True` from `attach()` where they expect `False`, with `TERM=dumb`, no tty and tmux 3.7c. The same four fail
     on a clean `a12f956`, while CI passed on that commit. Find the environment dependency and make the tests independent
     of it
 
-60. (proposal) Open a headless `codex exec` row as a read-only live view, requested on 2026-12-01. On stefan-notebook
+60. (proposal) Open a headless `codex exec` row as a read-only live view, requested on 2026-12-01. On the notebook
     six `codex exec` runs from systemd timers and `run-queue.sh` were listed as `working`, but they have no tty and no
     window, so *Open* has no target. Proposal: for such a row, open a terminal that follows the run's rollout under
     `~/.codex/sessions/` read-only (messages and tool calls, not raw JSON), never `codex resume`, which would join the
@@ -314,7 +311,7 @@ priority.
     resolves to `me@example.org`
 
 62. (proposal) `workspace` sync ignores viewers of remote sessions and never prunes desktops, seen on 2026-12-01.
-    `host-sync desktops desktop --direction pull` from stefan-notebook skipped all four agent Konsoles of stefan-desktop
+    `host-sync desktops desktop --direction pull` from the notebook skipped all four agent Konsoles of the desktop
     with "No unique destination window", also after `agent-eta attach --host desktop claude:<id>` had opened a notebook
     viewer for each, because `annotate` only maps local tmux clients and an SSH viewer's Konsole gets no `session`. Five
     empty ticket desktops on the notebook also stayed, since destination-only desktops are kept by design. Both were
@@ -331,12 +328,12 @@ priority.
     runs out. Needs a floor and a setting for the step
 64. (next, bug) A session that waits out a usage limit through a shell shows as working, not blocked, reported on
     2026-12-01. Some handoff waits run a background shell (a `sleep` until the reset) and some do
-    not; with the shell the session row reads working while the account is at 100 %. Seen on stefan-notebook with
-    dq8-metal-slime-analysis waiting for the Codex 18:01 and Claude 18:30 resets. Fix: a session whose
+    not; with the shell the session row reads working while the account is at 100 %. Seen on the notebook with
+    a session waiting for the Codex 18:01 and Claude 18:30 resets. Fix: a session whose
     only activity is a wait on its own exhausted account counts as blocked
 65. (proposal) Let `account launch` place the new session on a named KDE virtual desktop, requested on 2026-12-02. A
     `--desktop NAME` option creates the desktop or reuses one of that name, and moves the viewer there. On 2026-12-02
-    the Nivona review's viewer opened as a tab in an existing Konsole on desktop 1, so it could not be moved without
+    a viewer opened as a tab in an existing Konsole on desktop 1, so it could not be moved without
     moving other sessions; `attach --json` reported the PIDs but no window id
 66. (proposal) A pace mode that keeps the 5h window at its tick and spreads the rest of the 7d window over the 5h
     windows left until its reset, including a last one, requested on 2026-12-02. Today `pace` blocks
@@ -354,7 +351,7 @@ priority.
     before the launch and refuse with "trust <dir> first: start claude there and answer the dialog", or keep the pane
     and report its exit during the first seconds
 69. (proposal) Review turn-completion bell configuration for Agent ETA launches and viewers. On
-    stefan-notebook, an already-running direct Codex CLI session continued to produce a turn-end
+    the notebook, an already-running direct Codex CLI session continued to produce a turn-end
     bell after `[tui] notifications = false` was saved. The local workaround applied
     `konsoleprofile 'BellMode=3'` to that Konsole tab. Compare direct Codex, managed tmux sessions,
     and local or SSH Konsole viewers to determine which layer produces or forwards the bell.
