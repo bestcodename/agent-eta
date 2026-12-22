@@ -391,3 +391,28 @@ priority.
 
 72. (proposal) Split `test_agent_eta.py` (1883 lines, over 1000) by area, when the file is next changed
     substantially (ca. 1 Stunde).
+
+73. (proposal) Indent whole sessions below the session that steers them, requested on 2026-12-22. Task bars already
+    sit indented under their session (`TaskRow.qml`), but every session is a top-level row, so an orchestrator, its
+    deputy and the sessions they steer look unrelated. Wanted: orchestrator, below it the deputy, below that the
+    steered sessions, or the steered sessions directly below the orchestrator when there is no deputy.
+    1. **Record the relation.** Nothing holds it today: `launcher()` in `agent_eta_tmux.py` clears the caller's
+       markers, and the terminal record names no caller. `account launch` and `handoff` store the calling session
+       (`current_session()`) as the parent. For sessions started by hand and for a deputy that takes over, a command
+       sets it, e.g. `agent-eta steer <session>... [--by <session>]` and `--release`, by default for the calling
+       session. A deputy takes over all steered sessions in one call and hands them back the same way
+    2. **Contract.** `build_snapshot()` adds `parent` (session key or null) and `depth` to each session, an addition
+       within schema 1. #54 needs the same `parent` field for its local rows, so build it once
+    3. **Order.** Sections sort by state, so an orchestrator and its sessions often fall into different ones. Proposal:
+       the group stands together in the section of its most urgent member, sorted by that member, with the parent
+       first; a steered session that waits for an answer then stays under Needs you. Section counts, tray badge and
+       notifications keep counting single sessions. Decide this before building
+    4. **Edge cases.** A parent that ended passes its sessions to its own parent, otherwise they return to the top
+       level. The link follows a session that continues under a new ID (#47). A cycle is refused. A dormant or stopped
+       session stays in its folded section. A parent on another host is matched after `merge()` in
+       `agent_eta_remote.py`; without it the session is top level
+    5. **Display.** `SessionRow.qml` gets a left margin of `depth` grid units, like the task bars, and
+       `render_sessions()` indents the SESSION column. A setting switches back to the flat list. Collapsing a group
+       reuses the control of #39
+    6. **Tests.** `test_model.py`: two levels, ended parent, cycle, urgent member, dormant member; `test_remote.py`:
+       parent on another host; `test_plasmoid.mjs` and `test_qml`: margin per depth and the flat setting
