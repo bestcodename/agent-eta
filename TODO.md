@@ -409,3 +409,9 @@ priority.
        `render_sessions()` indents the SESSION column. Collapsing a group reuses the control of #39
     6. **Tests.** `test_model.py`: two levels, ended parent, cycle, dormant member and each `session_groups` mode;
        `test_remote.py`: parent on another host; `test_plasmoid.mjs` and `test_qml`: margin per depth
+74. (proposal) `agent-eta wait <session>`, found on 2026-12-22. It blocks until a managed session ends its turn,
+    waits for input (a question or a permission dialog), exits or moves its plan progress, and prints which with the
+    time, so a session that steers another needs no watch loop of its own. `list --json` already carries `state`,
+    `waiting_for` and `progress` per session, so the command reads that and never pane text. A hand-written loop over
+    pane text took "ran 15 shell commands" in the transcript for a running background shell and reported a finished
+    turn 20 minutes late. Options `--until idle,waiting,exit,progress` and `--timeout`, one exit code per reason
