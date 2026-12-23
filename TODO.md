@@ -429,3 +429,18 @@ priority.
     - **Pace.** Decide whether `agent-eta pace` counts a reset left as extra quota. Spending one stays the user's
       action
     - **Tests.** Codex count of 0, several credits, the field missing in an older CLI, and an unknown Claude count
+76. (proposal) `agent-eta send <session> <file>`, found on 2026-12-23. A session that steers another pastes its
+    notes into that session's tmux pane by hand: on 2026-12-23 a coordinating session sent eleven notes this way and
+    ended the steered session with `/exit`, through a script of its own. The command takes over that script's guards
+    and gives each refusal its own exit code
+    - **Refuse** when the pane's process is no longer the session's (the session's `ppid` against `pane_pid`), when a
+      turn runs or a question or dialog waits (`state` and `waiting_for` in `list --json`), or when the input line
+      holds typed text
+    - **Typed text.** A prompt suggestion is not typed text: it is dim (`ESC[2m` in `capture-pane -e`). The prompt is
+      `❯` followed by U+00A0, so a check that strips only ASCII spaces takes an empty line for typed text; that
+      stopped a send and an `/exit` on 2026-12-23
+    - **Send.** Paste the file as a bracketed paste (`paste-buffer -p`), check that the paste shows in the input box,
+      then submit it. #74 waits for the answer
+    - **Exit.** `--exit` types `/exit`, submits only when the command menu shows it as the selected entry, and waits
+      for the process to end
+    - **Tests.** Each refusal, a dim suggestion, an input line holding only U+00A0, and a paste that does not show

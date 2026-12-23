@@ -14,7 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - TODO 71, usage probe without Remote Control
 - TODO 72, split test_agent_eta.py
 - TODO 73, sessions indented below the session that steers them, with a configurable group placement
+- TODO 74, `agent-eta wait` for a steered session
 - TODO 75, redeemable usage resets per account
+- TODO 76, guarded note to a managed session
 
 ### Changed
 
