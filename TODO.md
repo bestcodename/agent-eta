@@ -444,3 +444,16 @@ priority.
     - **Exit.** `--exit` types `/exit`, submits only when the command menu shows it as the selected entry, and waits
       for the process to end
     - **Tests.** Each refusal, a dim suggestion, an input line holding only U+00A0, and a paste that does not show
+77. (proposal) Wake a session when its background task runs over its ETA, found on 2026-12-24. The overdue signal
+    reaches only the user, through the widget and its notification; no hook tells the session. A background watch
+    waited for a deployment whose pipeline had already failed. The task showed as overdue, the session stayed idle,
+    and the failure came up about 50 minutes late, when the user asked for the ETA
+    - **Trigger.** The existing `overdue:task:` signal of a local, managed session, once per due time. A new ETA from
+      `agent-eta set` arms it again
+    - **Deliver.** An idle session gets a short note through #76, whose refusals stay in force. It names the task, its
+      due time and the ask to check it and set a new ETA. A working session gets it as hook context with its next
+      tool call, if the agent's hooks support that
+    - **Limits.** Off by default, because each note starts a turn and costs quota. No note to a session stopped by a
+      usage limit, and none for a task without an ETA
+    - **Tests.** One note per due time, a new ETA, a session that waits on a question, a stopped session, a remote
+      host's task
