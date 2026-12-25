@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - TODO 75, redeemable usage resets per account
 - TODO 76, guarded note to a managed session
 - TODO 77, wake a session whose background task is overdue, high priority
+- TODO 78, model, effort, context and mode per session row, with a view setting
 
 ### Changed
 

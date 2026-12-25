@@ -458,3 +458,27 @@ priority.
       usage limit, and none for a task without an ETA
     - **Tests.** One note per due time, a new ETA, a session that waits on a question, a stopped session, a remote
       host's task
+78. (proposal) Show model, effort, context and mode of every session row, with a setting for what is visible,
+    requested on 2026-12-25. Rows show name, state, ETA, project and account today, so a session on the wrong model
+    or effort, or one close to its context limit, stands out only once its window is opened
+    - **Fields.** Model (`Opus 5.6`), effort (`max`), context (`147k`, with a percentage once the window size is
+      known) and mode (`auto`, `plan`; for Codex approval policy plus sandbox). Model and effort come first, context
+      and mode can follow. Every row gets them: working, waiting, idle, dormant and remote ones. An unknown value is
+      left out, never guessed
+    - **Sources, checked on 2026-12-25.** Claude Code: the last main-thread `assistant` record of the transcript
+      holds `message.model`, `effort` and `message.usage`, whose input and both cache counts add up to the context;
+      the last `permission-mode` record holds the mode. Codex: the last `turn_context` in the rollout holds `model`,
+      `effort`, `approval_policy` and `sandbox_policy`, the last `token_count` holds `model_context_window`. Both files
+      are already read from their end (`claude_transcript_paths()`, `tail_records()`), so no request and no new
+      hook is needed. A change by `/model` or `/effort` shows with the next answer
+    - **Open.** A Claude transcript does not hold the size of the context window. Only the status line input does
+      (`context_window.context_window_size`), so check whether a reading from there is worth it or the token count
+      is enough
+    - **View.** One setting `row_details` in `config.json`: `compact` (none), `detailed` (all) or a list of fields.
+      That covers both a view mode and a choice per field. Set it with `agent-eta config set` and on the widget page
+      *Sessions*; `agent-eta list --details` shows all once. A hidden field stays in the row's tooltip. Settle the
+      default together with #50, which sorts row elements into essential, hover and wide, and with the audit in #29
+    - **Where.** `list --json` always carries the fields, so the CLI, the widget and remote hosts share one source.
+      The CLI gets one `DETAILS` column in `render_sessions()`, the widget extends `Logic.detailLine()`
+    - **Tests.** Model or effort changed within a session, sub-agent records skipped, context after a compaction, a
+      transcript without an answer, an older remote host without the fields, each `row_details` value
