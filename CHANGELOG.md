@@ -25,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - tests: invented accounts and paths
 - `TODO.md`, `docs/`: descriptions shortened
 - TODO 47, high priority after the fifth occurrence
+- TODO 41, two more gaps of the Codex integration
 - `composer.json`: author address
 
 ### Removed

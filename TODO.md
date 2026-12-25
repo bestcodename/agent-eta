@@ -201,7 +201,11 @@ priority.
     gaps are filed as #2 (Codex process match), #15 (handoff without ExitPlanMode approval), #22 (desktop Codex thread
     drops out) and #33 (Claude lacks the CLI/desktop launch default), and docs/agent-eta.md names more: Claude Code
     background agents and Monitor tasks are not recorded, a Codex thread shows only after its first hook, the Claude
-    desktop app opens no specific session, and Codex has no plan-mode flag or command description. Proposal: a parity
+    desktop app opens no specific session, and Codex has no plan-mode flag or command description. Two more, measured
+    on 2026-12-25 with a Codex CLI session in the managed tmux: `list --json` gives its `pid` as `null`, although the
+    hook record holds it in `app.pid`, so a script cannot match the row to a process. And the sign-in dialog of a
+    Codex app that is not connected leaves the session `working`. No hook ran for 59 minutes there, only the pane
+    showed the dialog. Proposal: a parity
     table per feature and provider in docs/agent-eta.md, each gap closed in agent-eta or marked as an upstream limit
     with its evidence, and closable gaps filed or joined to the items above
 42. (low, proposal) Compact `docs/agent-eta.md`, which passed 1000 lines with 2.14.0 (1005 on 2026-11-14) and grows
