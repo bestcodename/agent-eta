@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- TODO 79, opening a session brings back closed virtual desktops
+- TODO 64, waiting for the pace shows as overdue
 - TODO 67, pace gate across accounts
 - TODO 68, launch into an untrusted folder
 - TODO 71, usage probe without Remote Control
