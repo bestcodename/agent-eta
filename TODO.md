@@ -211,7 +211,7 @@ priority.
 44. (low, proposal) Show the source host of shared Claude usage in the account tooltip. Version 2.14.1
     selects newer peer readings for the same authenticated identity; source attribution is not displayed yet.
     Preserve the native reading timestamp and local account actions
-47. (next, bug) An `agent-eta add` reminder stays with a session that moved or was continued under a new ID, as a
+47. (high, next, bug) An `agent-eta add` reminder stays with a session that moved or was continued under a new ID, as a
     grey `unknown` task-only row under the old name, while the continuation sinks to Dormant without it. On
     2026-11-17 the desktop listed `unknown … claude <session name>` at 18:55 after an account move. At
     22:15 the notebook listed a reminder bound to a session whose process ended at 19:38:31. A `claude bg-spare`
@@ -228,6 +228,8 @@ priority.
     the transcript match: render a reminder whose owner has no live process as its own row under its label, marked
     as orphaned, and add `agent-eta adopt <id>` that moves it to the calling session, documented for handover
     files
+    Seen 5 times: twice on 2026-11-17, twice on 2026-12-01 and once on 2026-12-25, when the usage cutoff moved a
+    session to another account and its reminder stayed behind as `unknown`. Raised to high with the fifth
 48. (low, proposal) Split `agent-eta`, which is past the 2000-line refactor mark, by moving the Claude and Codex
     collectors into `agent_eta_collect.py`
 49. (proposal) Show a plan completion meter with the percentage and completed step count in each applicable
