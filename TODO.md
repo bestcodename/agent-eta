@@ -337,6 +337,11 @@ priority.
     not; with the shell the session row reads working while the account is at 100 %. Seen on the notebook with
     a session waiting for the Codex 18:01 and Claude 18:30 resets. Fix: a session whose
     only activity is a wait on its own exhausted account counts as blocked
+    - Again on 2026-12-26, five sessions at once. Each had a background command that only waited, in
+      `agent-eta pace --wait` or for a lock behind it, and the rows stood in red as overdue, one by 1h33, although
+      nothing ran late. Fix for this case: `pace --wait` moves the deadline of the command it runs in to its own
+      forecast and marks the row as waiting. The task id of the entry `claude-<task id>` is the name of the output file,
+      which `/proc/<pid>/fd/1` of the process or one of its parents names
 65. (proposal) Let `account launch` place the new session on a named KDE virtual desktop, requested on 2026-12-02. A
     `--desktop NAME` option creates the desktop or reuses one of that name, and moves the viewer there. On 2026-12-02
     a viewer opened as a tab in an existing Konsole on desktop 1, so it could not be moved without
@@ -488,3 +493,10 @@ priority.
       The CLI gets one `DETAILS` column in `render_sessions()`, the widget extends `Logic.detailLine()`
     - **Tests.** Model or effort changed within a session, sub-agent records skipped, context after a compaction, a
       transcript without an answer, an older remote host without the fields, each `row_details` value
+79. (bug) **Opening a session brings back closed virtual desktops.** Seen on 2026-12-25: three desktops closed at 23:24
+    were there again, empty, at 23:45:28, the second in which a session record with a stored `placement` was written.
+    `place_viewer()` hands the whole stored snapshot to `desktop_plan()`, which creates every name that is missing,
+    although only one window gets placed. Fix: before `reconcile()`, keep in `source["desktops"]` only the names that the
+    target has or that the window stands on, with a test in `test_workspace.py` whose snapshot holds one desktop more.
+    The record also still held the snapshot 25 minutes later, so the next opening would have created them once more.
+    Belongs to the pruning in 62
