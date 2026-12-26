@@ -238,6 +238,28 @@ class BoundaryTests(unittest.TestCase):
         with self.assertRaises(workspace.WorkspaceError):
             workspace.assignment("/project", "not a key")
 
+    def place(self, captured, window_on):
+        """The plan of a viewer placed from a capture with the desktops `captured`, while only Work exists."""
+        backend = mock.Mock()
+        target = snapshot(host="target")
+        backend.snapshot.return_value = target
+        backend.apply.return_value = {"applied": ["target-window"], "skipped": []}
+        placement = snapshot(captured)
+        placement["windows"][0]["desktops"] = [window_on]
+        record = {"workspace": {"jira_key": None, "placement": placement}}
+        with mock.patch.object(workspace, "viewer_window", return_value=target["windows"][0]), mock.patch("sys.stderr"):
+            workspace.place_viewer(mock.Mock(), record, backend=backend)
+        return backend.apply.call_args.args[0]
+
+    def test_a_desktop_closed_since_the_capture_stays_closed(self):
+        plan = self.place(("Work", "Closed", "Closed too"), "Work")
+        self.assertEqual(plan["creates"], [])
+        self.assertEqual(plan["windows"][0]["desktops"], ["Work"])
+
+    def test_only_the_desktop_the_window_stands_on_comes_back(self):
+        plan = self.place(("Closed", "Work", "Own"), "Own")
+        self.assertEqual([desktop["name"] for desktop in plan["creates"]], ["Own"])
+
     def test_clear_assignment_is_persisted_without_creating_a_desktop(self):
         runtime, record = mock.Mock(), {"id": "record", "workspace": {"jira_key": "ABC-123"}}
         workspace.configure(runtime, record)

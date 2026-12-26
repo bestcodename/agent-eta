@@ -15,7 +15,8 @@ import tempfile
 import time
 from pathlib import Path
 
-from agent_eta_providers import AccountError, claude_read, claude_usage_probe, codex_read, executable, launch
+from agent_eta_providers import (CLAUDE_WINDOWS, AccountError, claude_read, claude_usage_probe, codex_read, executable,
+                                 launch)
 
 REFRESH_SECONDS = 300
 # A Claude usage reading older than this is renewed by a hidden CLI start (claude_usage_probe). An open CLI
@@ -160,11 +161,15 @@ class AccountStore:
                 record = records.setdefault(self.cache_key(account), {})
                 windows = [w for w in local_windows if w.get("agent") == account["agent"]]
                 seen = max((w.get("seen_at") or 0 for w in windows), default=0)
-                newer = seen > max(record.get("seen_at") or 0, record.get("identity_changed_at") or 0)
+                read = max((w.get("read_at") or 0 for w in windows), default=0) or seen
+                # An idle session repeats the windows of its last answer on every render, so what was seen last
+                # can be older than the reading renew_usage() stored.
+                newer = (seen > max(record.get("seen_at") or 0, record.get("identity_changed_at") or 0)
+                         and read >= (record.get("read_at") or 0))
                 first = windows and not record.get("windows") and not record.get("identity_changed_at")
                 if (newer or first) and record.get("auth_state") != "logged_out":
                     record["windows"] = [{k: w.get(k) for k in ("minutes", "used", "resets_at")} for w in windows]
-                    record["seen_at"] = seen or None
+                    record.update(seen_at=seen or None, read_at=read or None)
         if local_windows:
             self.update(ingest)
         records = read_json(self.cache_path).get("accounts", {})
@@ -188,7 +193,8 @@ class AccountStore:
                 read_json(Path(account["directory"]) / "usage-state.json"), now))
             accounts.append({k: account[k] for k in ("id", "provider", "agent", "name", "can_remove", "default_directory",
                                                      "private")})
-            accounts[-1].update(auth_state=auth, usage_status=status, seen_at=seen, checked_at=record.get("checked_at"),
+            accounts[-1].update(auth_state=auth, usage_status=status, seen_at=seen, read_at=record.get("read_at"),
+                                checked_at=record.get("checked_at"),
                                 error=record.get("error"), usage_identity=record.get("identity"),
                                 probe_paused=paused)
             for window in reading:
@@ -238,13 +244,13 @@ class AccountStore:
             def save(cache):
                 record = cache.setdefault("accounts", {}).setdefault(self.cache_key(account), {})
                 if result.get("identity") and record.get("identity") and result["identity"] != record["identity"]:
-                    record.update(windows=[], seen_at=None, identity_changed_at=now)
+                    record.update(windows=[], seen_at=None, read_at=None, identity_changed_at=now)
                 if result["auth_state"] == "logged_out":
-                    record.update(windows=[], seen_at=None, identity_changed_at=now)
+                    record.update(windows=[], seen_at=None, read_at=None, identity_changed_at=now)
                 record.update({k: result[k] for k in ("identity", "auth_state", "auth_type") if k in result})
                 record.update(checked_at=now, error=result.get("error"))
                 if result.get("windows"):
-                    record.update(windows=result["windows"], seen_at=now)
+                    record.update(windows=result["windows"], seen_at=now, read_at=now)
             self.update(save)
         self._probe_usage(now)
         return True
@@ -270,6 +276,53 @@ class AccountStore:
             except AccountError as error:
                 message = str(error)
                 self.update(lambda cache: cache["accounts"][self.cache_key(account)].update(error=message))
+
+    def renew_usage(self, identifier, minutes, now=None):
+        """Renew the usage reading of a Claude account whose newest one no longer holds, for a caller that decides on it
+        now, such as `pace`. Returns whether the stored reading changed.
+
+        `minutes` are the window lengths the caller needs. Another provider's account, one that is not logged in and a
+        length the account does not report keep what they have. Raises AccountError when the probe fails, which counts
+        for the next PROBE_SECONDS too, so a caller that polls does not start the CLI every time."""
+        now = time.time() if now is None else now
+        account = self.find(identifier)
+        if (account["provider"] != "claude" or not set(minutes) <= set(CLAUDE_WINDOWS.values())
+                or os.environ.get("AGENT_ETA_NO_USAGE_PROBE") == "1" or os.environ.get("AGENT_ETA_NO_REFRESH") == "1"):
+            return False
+        key = self.cache_key(account)
+        with file_lock(self.cache_dir / "probe.lock"):
+            record = read_json(self.cache_path).get("accounts", {}).get(key, {})
+            if reading_holds(record.get("windows") or [], record.get("read_at"), minutes, now):
+                # Another caller renewed it while this one waited for the lock.
+                return True
+            if record.get("auth_state") != "authenticated":
+                return False
+            last = record.get("probe") or {}
+            if now - (last.get("at") or 0) <= PROBE_SECONDS:
+                if last.get("error"):
+                    raise AccountError(last["error"])
+                if not set(minutes) <= set(last["minutes"]):
+                    return False
+            try:
+                windows = claude_usage_probe(account)
+            except AccountError as error:
+                failed = {"error": str(error), "probe": {"at": now, "error": str(error)}}
+                self.update(lambda cache: cache["accounts"][key].update(failed))
+                raise
+            renewed = {"windows": windows, "seen_at": now, "read_at": now, "error": None,
+                       "probe": {"at": now, "minutes": [window["minutes"] for window in windows]}}
+            self.update(lambda cache: cache["accounts"][key].update(renewed))
+            return True
+
+
+def reading_holds(windows, read_at, minutes, now):
+    """Whether a Claude reading still tells what the account has used: the answer it came with is at most PROBE_SECONDS
+    old and every window length in `minutes` is in it and still runs.
+
+    The age counts from the answer and not from the last render, because headless runs record nothing and an idle
+    session keeps repeating its last answer."""
+    running = {window.get("minutes") for window in windows if (window.get("resets_at") or 0) > now}
+    return set(minutes) <= running and now - (read_at or 0) <= PROBE_SECONDS
 
 
 def window_open(state, now):

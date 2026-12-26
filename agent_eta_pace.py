@@ -71,6 +71,17 @@ def check(windows, account, now, only=None):
     return (EXIT_ON_PACE if wait_until is None else EXIT_AHEAD), wait_until, lines
 
 
+def still_ahead(windows, now):
+    """The readings that prove an account ahead however old they are, because usage only grows until the reset."""
+    ticks = ((window, window_tick(window, now)) for window in windows)
+    return [window for window, tick in ticks if tick and tick[0] > tick[1]]
+
+
+def window_lengths(names, lengths):
+    """The window lengths in minutes that `names` (such as ["5h"]) ask for, all of `lengths` without names."""
+    return [minutes for minutes in lengths if not names or window_name(minutes) in names]
+
+
 def add_parser(sub):
     parser = sub.add_parser("pace", help="exit 0 when an account's usage is at or below the tick of every window")
     parser.add_argument("account", help="the account_id of list --json, e.g. codex or claude:me@example.org")
@@ -79,8 +90,9 @@ def add_parser(sub):
                         help="check only this window, as the list names it (5h, 7d); repeatable")
 
 
-def pace_action(args, read_windows, clock=time.time, sleep=time.sleep, out=sys.stdout):
-    """Run `agent-eta pace`. `read_windows(now)` returns the usage rows list --json shows."""
+def pace_action(args, read_windows, clock=time.time, sleep=time.sleep, out=sys.stdout, on_wait=None):
+    """Run `agent-eta pace`. `read_windows(now)` returns the usage rows list --json shows, and `on_wait(now, until)`
+    learns of every wait before it starts."""
     while True:
         now = clock()
         state, wait_until, lines = check(read_windows(now), args.account, now, set(getattr(args, "window", None) or []))
@@ -91,4 +103,6 @@ def pace_action(args, read_windows, clock=time.time, sleep=time.sleep, out=sys.s
         pause = max(WAIT_MARGIN, int(wait_until - now) + WAIT_MARGIN)
         print("waiting %ds" % pause, file=out)
         out.flush()
+        if on_wait:
+            on_wait(now, now + pause)
         sleep(pause)

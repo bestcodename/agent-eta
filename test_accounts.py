@@ -1,6 +1,7 @@
 """Account/cache regressions using isolated homes and stub native clients only."""
 
 import argparse
+import io
 import json
 import os
 import pathlib
@@ -603,7 +604,18 @@ class UsageProbe(Isolated):
         source = ("import json,os,time\n"
                   "open(" + repr(str(pid_file)) + ",'w').write(str(os.getpid()))\n")
         if writes:
-            source += "open(" + repr(str(state_file)) + ",'w').write(json.dumps({'windows_seen_at':time.time()}))\n"
+            # An idle session repeats its last answer, then this one renders before and after its own limits arrive.
+            source += ("import sys\n"
+                       "own = sys.argv[sys.argv.index('--session-id') + 1]\n"
+                       "week = {'used_percentage': 14, 'resets_at': 9000}\n"
+                       "old = {'windows': {'seven_day': week}, 'windows_read_at': 50}\n"
+                       "new = {'windows': {'five_hour': {'used_percentage': 9, 'resets_at': 900}, 'seven_day': week}}\n"
+                       "for state in (dict(old, session_id='idle', windows_seen_at=100),\n"
+                       "              dict(old, session_id=own, windows_seen_at=99),\n"
+                       "              dict(new, session_id=own, windows_seen_at=100, windows_read_at=None)):\n"
+                       "    with open(" + repr(str(state_file)) + ", 'w') as handle:\n"
+                       "        json.dump(dict(state, updated_at=100), handle)\n"
+                       "    time.sleep(0.3)\n")
         source += "time.sleep(60)\n"
         self.binary(source, "CLAUDE_BIN")
         return pid_file
@@ -615,7 +627,9 @@ class UsageProbe(Isolated):
     def test_the_probe_returns_once_the_cli_writes_a_reading_and_leaves_no_process(self):
         self.state()
         pid_file = self.fake_claude(writes=True)
-        providers.claude_usage_probe(self.store.find("claude:default"), timeout=10, directory=self.root / "probe")
+        windows = providers.claude_usage_probe(self.store.find("claude:default"), timeout=10, directory=self.root / "probe")
+        self.assertEqual(windows, [{"minutes": 300, "used": 9, "resets_at": 900},
+                                   {"minutes": 10080, "used": 14, "resets_at": 9000}])
         self.assert_gone(pid_file)
 
     def test_the_probe_times_out_without_a_reading_and_leaves_no_process(self):
@@ -623,6 +637,143 @@ class UsageProbe(Isolated):
         pid_file = self.fake_claude(writes=False)
         with self.assertRaisesRegex(providers.AccountError, "trust the probe folder"):
             providers.claude_usage_probe(self.store.find("claude:default"), timeout=2, directory=self.root / "probe")
+        self.assert_gone(pid_file)
+
+    FRESH = [{"minutes": 300, "used": 40, "resets_at": NOW + 3600}, {"minutes": 10080, "used": 14, "resets_at": NOW + 90_000}]
+
+    def renew(self, minutes=(300,), identifier="claude:default", found=FRESH, now=NOW):
+        """Whether the stored reading changed, and how often the hidden CLI started for it."""
+        with mock.patch.dict(os.environ, AGENT_ETA_NO_REFRESH="0"), \
+                mock.patch.object(accounts, "claude_usage_probe", return_value=found) as probe:
+            return self.store.renew_usage(identifier, minutes, now), probe.call_count
+
+    def test_only_a_missing_ended_or_old_reading_no_longer_holds(self):
+        five, week = self.FRESH
+        cases = [("fresh", self.FRESH, 60, True),
+                 ("no 5h window in it", [week], 60, False),
+                 ("5h window reset since", [dict(five, resets_at=self.NOW - 1), week], 60, False),
+                 ("an old answer an idle session repeats", self.FRESH, 1000, False),
+                 ("no reading at all", [], None, False)]
+        for label, windows, age, holds in cases:
+            with self.subTest(label):
+                read_at = None if age is None else self.NOW - age
+                self.assertEqual(accounts.reading_holds(windows, read_at, (300,), self.NOW), holds)
+
+    def test_a_reading_renewed_by_another_caller_starts_no_cli(self):
+        self.seed("claude:default", auth_state="authenticated", windows=self.FRESH, read_at=self.NOW - 5)
+        self.assertEqual(self.renew(), (True, 0))
+
+    def test_other_accounts_and_windows_and_the_switches_start_no_cli(self):
+        self.seed("claude:default", auth_state="authenticated")
+        for arguments in (dict(identifier="codex"), dict(minutes=(44640,))):
+            with self.subTest(arguments):
+                self.assertEqual(self.renew(**arguments), (False, 0))
+        with mock.patch.dict(os.environ, AGENT_ETA_NO_USAGE_PROBE="1"):
+            self.assertEqual(self.renew(), (False, 0))
+        self.seed("claude:default", auth_state="logged_out")
+        self.assertEqual(self.renew(), (False, 0))
+
+    def test_a_failed_renewal_counts_for_the_next_calls_too(self):
+        self.seed("claude:default", auth_state="authenticated")
+        for now, starts in ((self.NOW, 1), (self.NOW + 60, 0)):
+            with self.subTest(now), mock.patch.object(
+                    accounts, "claude_usage_probe", side_effect=providers.AccountError("got no reading")) as probe, \
+                    mock.patch.dict(os.environ, AGENT_ETA_NO_REFRESH="0"):
+                with self.assertRaisesRegex(providers.AccountError, "got no reading"):
+                    self.store.renew_usage("claude:default", (300,), now)
+                self.assertEqual(probe.call_count, starts)
+        account = next(a for a in self.store.snapshot(now=self.NOW)["accounts"] if a["id"] == "claude:default")
+        self.assertEqual(account["error"], "got no reading")
+        self.assertEqual(self.renew(now=self.NOW + accounts.PROBE_SECONDS + 1), (True, 1))
+
+    def test_a_window_the_account_does_not_have_is_not_asked_for_again_at_once(self):
+        self.seed("claude:default", auth_state="authenticated")
+        week = [self.FRESH[1]]
+        self.assertEqual(self.renew(found=week), (True, 1))
+        self.assertEqual(self.renew(found=week, now=self.NOW + 60), (False, 0))
+        self.assertEqual(self.renew(found=week, now=self.NOW + accounts.PROBE_SECONDS + 1), (True, 1))
+
+    def test_a_window_that_reset_after_the_last_probe_is_asked_for_at_once(self):
+        self.seed("claude:default", auth_state="authenticated")
+        ending = [dict(self.FRESH[0], resets_at=self.NOW + 30), self.FRESH[1]]
+        self.assertEqual(self.renew(found=ending), (True, 1))
+        self.assertEqual(self.renew(now=self.NOW + 60), (True, 1))
+
+    def test_an_idle_session_never_replaces_a_newer_answer(self):
+        self.seed("claude:default", auth_state="authenticated", windows=self.FRESH, seen_at=self.NOW, read_at=self.NOW)
+        week = {"agent": "claude", "minutes": 10080, "used": 12, "resets_at": self.NOW + 90_000, "seen_at": self.NOW + 30}
+        for label, read_at, used in (("repeated old answer", self.NOW - 5000, [40, 14]), ("new answer", self.NOW + 20, [12])):
+            with self.subTest(label):
+                data = self.store.snapshot([dict(week, read_at=read_at)], now=self.NOW + 30)
+                self.assertEqual([w["used"] for w in data["usage"] if w["account_id"] == "claude:default"], used)
+
+    def pace(self, error=None, account="claude:default", five_hour=None, window=("5h",)):
+        """Exit code, output and errors of `pace` while usage-state.json holds an idle session's old answer: the 7d
+        window and `five_hour`, a tuple of the percentage used and the seconds until its reset."""
+        directory = pathlib.Path(os.environ["CLAUDE_CONFIG_DIR"])
+        directory.mkdir(exist_ok=True)
+        now = int(time.time())
+        windows = {"seven_day": {"used_percentage": 14, "resets_at": now + 90_000}}
+        if five_hour:
+            windows["five_hour"] = {"used_percentage": five_hour[0], "resets_at": now + five_hour[1]}
+        (directory / "usage-state.json").write_text(json.dumps({
+            "windows": windows, "windows_seen_at": now, "windows_read_at": now - 6000}))
+        self.seed("claude:default", auth_state="authenticated")
+        fresh = [dict(window, resets_at=window["resets_at"] - self.NOW + now) for window in self.FRESH]
+        with mock.patch.dict(os.environ, AGENT_ETA_NO_REFRESH="0"), \
+                mock.patch.object(accounts, "claude_usage_probe", return_value=fresh, side_effect=error), \
+                mock.patch.object(accounts.AccountStore, "maybe_refresh"), mock.patch.object(eta.signal, "signal"), \
+                mock.patch("sys.stderr", new_callable=io.StringIO) as errors:
+            out = io.StringIO()
+            action = eta.pace_api.pace_action
+            with mock.patch.object(eta.pace_api, "pace_action", lambda *a, **k: action(*a, **dict(k, out=out))):
+                code = eta.cmd_pace(argparse.Namespace(account=account, window=window, wait=False))
+        return code, out.getvalue(), errors.getvalue()
+
+    def test_pace_reads_an_account_whose_only_session_is_idle(self):
+        code, out, _ = self.pace()
+        self.assertEqual(code, 0, out)
+        self.assertIn("used 40%, tick 80%, on pace", out)
+
+    def test_pace_leaves_a_quota_that_is_no_claude_account_as_it_is(self):
+        row = {"account_id": "jetbrains", "minutes": 44640, "used": 10, "resets_at": time.time() + 3600}
+        with mock.patch.object(eta, "jetbrains_usage", return_value=[row]):
+            for account, window, code, text in (("jetbrains", None, 0, "used 10%"),
+                                                ("claude:unknown", ["5h"], 2, "no usage reading")):
+                with self.subTest(account):
+                    found, out, errors = self.pace(account=account, window=window)
+                    self.assertEqual((found, errors), (code, ""), out)
+                    self.assertIn(text, out)
+
+    def test_pace_never_guesses_when_the_reading_cannot_be_renewed(self):
+        failed = providers.AccountError("Claude usage probe got no reading")
+        cases = [("no 5h window in the old answer", None, 2, "no usage reading"),
+                 ("its window has reset since", (40, -60), 2, "no usage reading"),
+                 ("on pace back then", (40, 3600), 2, "no usage reading"),
+                 ("ahead already back then", (95, 3600), 1, "used 95%, tick 80%, ahead")]
+        for label, five_hour, code, text in cases:
+            with self.subTest(label):
+                found, out, errors = self.pace(error=failed, five_hour=five_hour)
+                self.assertEqual(found, code, out)
+                self.assertIn(text, out)
+                self.assertIn("probe got no reading", errors)
+
+    def test_a_callers_timeout_stops_the_hidden_cli_of_pace(self):
+        self.seed("claude:default", auth_state="authenticated")
+        # The background refresh would start the same fake CLI.
+        self.store.update(lambda cache: cache.update(refresh_attempted_at=time.time()))
+        pid_file = self.fake_claude(writes=False)
+        script = pathlib.Path(__file__).with_name("agent-eta")
+        pace = subprocess.Popen([sys.executable, str(script), "pace", "claude:default", "--window", "5h"],
+                                env=dict(os.environ, AGENT_ETA_NO_REFRESH="0"), stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL)
+        self.addCleanup(pace.wait)
+        self.addCleanup(pace.kill)
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline and not (pid_file.exists() and pid_file.read_text()):
+            time.sleep(0.05)
+        pace.terminate()
+        self.assertEqual(pace.wait(10), 128 + eta.signal.SIGTERM)
         self.assert_gone(pid_file)
 
     def snapshot_account(self, agent="claude", age=600):

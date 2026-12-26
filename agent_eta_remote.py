@@ -189,12 +189,14 @@ def shared_usage(local, cache, now):
                 continue
             status = ("current" if source["usage_status"] == "current" and now - seen <= REFRESH_SECONDS
                       else "stale")
+            # An idle session on the peer keeps its last answer's reading seen, so the answer's age decides.
+            read = source["read_at"] if number(source.get("read_at")) else seen
             for account in accounts:
                 if (account["provider"] != "claude" or account["auth_state"] != "authenticated"
                         or account.get("usage_identity") != source["usage_identity"]
-                        or seen <= (account.get("seen_at") or 0)):
+                        or read <= (account.get("read_at") or account.get("seen_at") or 0)):
                     continue
-                account.update(seen_at=seen, usage_status=status)
+                account.update(seen_at=seen, read_at=read, usage_status=status)
                 windows = [w for w in windows if w.get("account_id") != account["id"]]
                 windows += [dict({k: w[k] for k in ("minutes", "used", "resets_at")},
                                  agent=account["agent"], account_id=account["id"], seen_at=seen,

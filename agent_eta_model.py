@@ -13,6 +13,7 @@ Codex turn left without PostToolUse come back in `Snapshot.prune_tasks`, and the
 
 import copy
 import math
+import time
 from dataclasses import dataclass
 
 # An entry without a live holder expires once it is overdue by its own length, but never
@@ -122,6 +123,10 @@ def task_view(entry, now):
     row["remaining"] = remaining
     row["overdue"] = remaining is not None and remaining < 0
     row["progress"] = progress(entry.get("started"), due, now)
+    waiting_until = entry.get("waiting_until")
+    if waiting_until and now < waiting_until:
+        row["label"] = "%s (waits until %s)" % (entry.get("label") or "-",
+                                                time.strftime("%H:%M", time.localtime(waiting_until)))
     return row
 
 

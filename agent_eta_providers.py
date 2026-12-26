@@ -96,16 +96,36 @@ def claude_read(account, timeout=10):
 PROBE_DIR = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "agent-eta/usage-probe"
 
 
-def _windows_seen_at(state_path):
+# How long each Claude Code usage window lasts in minutes, by its name in usage-state.json.
+CLAUDE_WINDOWS = {"five_hour": 300, "seven_day": 10080}
+
+
+def claude_windows(state):
+    """The usage windows a usage-state.json names, as minutes, used and resets_at."""
+    windows = state.get("windows") if isinstance(state.get("windows"), dict) else {}
+    return [{"minutes": minutes, "used": windows[name]["used_percentage"], "resets_at": windows[name].get("resets_at")}
+            for name, minutes in CLAUDE_WINDOWS.items()
+            if isinstance(windows.get(name), dict) and isinstance(windows[name].get("used_percentage"), (int, float))]
+
+
+def _reading_of(state_path, session_id):
+    """The windows this very session reported to usage-state.json, or [].
+
+    Every open session of the account rewrites the file on each render, an idle one with the windows of its last
+    answer. A session without a transcript, as the probe's, records its reading without `windows_read_at`, and a
+    render that only kept older windows leaves `windows_seen_at` behind `updated_at`."""
     try:
-        value = json.loads(state_path.read_text()).get("windows_seen_at")
-    except (OSError, ValueError, AttributeError):
-        return None
-    return value if isinstance(value, (int, float)) else None
+        state = json.loads(state_path.read_text())
+    except (OSError, ValueError):
+        return []
+    if (not isinstance(state, dict) or state.get("session_id") != session_id
+            or state.get("windows_read_at") is not None or state.get("windows_seen_at") != state.get("updated_at")):
+        return []
+    return claude_windows(state)
 
 
 def claude_usage_probe(account, timeout=60, directory=None):
-    """Start the Claude CLI hidden on a pty until its status line writes fresh usage windows, then stop it.
+    """Start the Claude CLI hidden on a pty until its status line writes fresh usage windows, stop it and return them.
 
     A bare CLI start sends one quota_check request whose rate limits the status line script stores in
     <config dir>/usage-state.json (measured on Claude Code 2.1.340, 2026-12-11, after 1.5 to 33 s). Sends no
@@ -113,9 +133,9 @@ def claude_usage_probe(account, timeout=60, directory=None):
     reading in time, such as at an unanswered trust prompt."""
     directory = Path(directory or PROBE_DIR)
     directory.mkdir(parents=True, exist_ok=True)
-    command, env = claude_command(account, [])
+    session_id = str(uuid.uuid4())
+    command, env = claude_command(account, ["--session-id", session_id])
     state_path = Path(account["directory"]) / "usage-state.json"
-    before = _windows_seen_at(state_path)
     controller, terminal = os.openpty()
     try:
         try:
@@ -133,10 +153,11 @@ def claude_usage_probe(account, timeout=60, directory=None):
                     os.read(controller, 65536)
                 except (BlockingIOError, OSError):
                     pass
-                current = _windows_seen_at(state_path)
-                if current is not None and current != before:
-                    return
-                time.sleep(0.5)
+                windows = _reading_of(state_path, session_id)
+                if windows:
+                    return windows
+                # Another session's render replaces the file within seconds on a busy account.
+                time.sleep(0.1)
         finally:
             _stop_group(process)
     finally:
