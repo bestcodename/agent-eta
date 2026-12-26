@@ -47,6 +47,10 @@ key from its Git branch. Private and ambiguous branches stay unassigned. The res
 do not silently reassign a running session. Use `workspace assign` to change it. No Jira API or credentials are used.
 
 Launch, attach and the widget's existing Jump path reuse a ticket desktop and place the dedicated local viewer there.
+After opening a new terminal, Agent ETA retries discovery for up to two seconds after tmux attaches.
+Each attempt checks the same client process lineage against fresh Konsole and KWin data. Only a unique
+dedicated window qualifies. Placement runs once. If discovery times out, the session keeps running and
+you can retry placement with `workspace assign` once the window appears.
 Shared Codex desktop windows cannot receive per-thread placement; explicit keys require managed CLI mode.
 Cross-provider handoffs retain assignment metadata in the destination managed record.
 

@@ -291,6 +291,18 @@ class RuntimeUnit(unittest.TestCase):
             self.assertTrue(tmux.remote_client(10))
             self.assertFalse(tmux.remote_client(20))
 
+    def test_fresh_terminal_requests_viewer_discovery_retry(self):
+        record = {"workspace": {"jira_key": "ABC-123"}}
+        with mock.patch.object(self.runtime, "pane", return_value=self.PANE), \
+                mock.patch.object(self.runtime, "local_client", return_value=None), \
+                mock.patch.object(self.runtime, "wait_for_viewer", return_value=self.VIEWER), \
+                mock.patch.object(tmux, "lineage", return_value=[456]), \
+                mock.patch.object(tmux, "open_terminal") as opened, \
+                mock.patch("agent_eta_workspace.place_viewer") as place:
+            self.runtime.attach(record)
+        opened.assert_called_once()
+        place.assert_called_once_with(self.runtime, record, [456], new_viewer=True)
+
     def test_a_viewer_of_another_agent_is_left_alone(self):
         clients = [{"pid": 123, "tty": "/dev/pts/3", "session": "$4", "window": "@2", "activity": 42}]
         with mock.patch.object(self.runtime, "pane", return_value=self.PANE), \

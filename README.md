@@ -4,6 +4,8 @@
 ETA and its background tasks, and shows the usage windows of every account. Claude chats in PhpStorm's AI panel are
 listed as Claude Code sessions marked PhpStorm, on the account `jetbrains-ai` with the monthly JetBrains AI quota as
 its usage. Sessions waiting for an answer come first.
+Claude branches with a generic name show the source title followed by `(Branch)`. The assigned desktop name
+serves as a fallback. Renaming a branch in Claude takes precedence.
 Completed Codex turns stay idle even when a rejected command misses its completion hook; unanswered native questions
 show as waiting. An open asynchronous question stays green in Working while its turn continues, with the label
 "working, question open". A permission request still needs attention. A Plasma 6 tray widget shows the same overview,
@@ -95,6 +97,7 @@ the client there once to accept the trust question.
 Managed Codex resumes are listed idle before their first prompt, and a managed Claude launch at the folder-trust dialog
 as waiting. Local launch and attach succeed only after a viewer attaches; remote attach requires its SSH viewer to stay
 running through a short settling period, and a failed one keeps its window open with the error.
+For a newly opened ticket viewer, Agent ETA retries window detection for up to two seconds before placement.
 Managed CLI rows focus the window already showing their pane, or open a window of their own. Inside a viewer, a
 click on a status-line tab switches agents. An agent shows in at most one local viewer; selecting one that another
 viewer shows points at that viewer instead. An attach from another machine (`--host`) always opens a viewer of its

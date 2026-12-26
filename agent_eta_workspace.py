@@ -422,7 +422,7 @@ def annotate(snapshot, sessions, inspect):
     return snapshot
 
 
-def place_viewer(runtime, record, pids=None, backend=None):
+def place_viewer(runtime, record, pids=None, backend=None, *, new_viewer=False):
     """Best effort after attachment. A workspace failure never cancels a launched agent."""
     settings = record.get("workspace")
     if not settings or not (settings.get("jira_key") or settings.get("placement")):
@@ -430,10 +430,16 @@ def place_viewer(runtime, record, pids=None, backend=None):
     backend = backend or Backend()
     try:
         with locked():
-            target = backend.snapshot()
-            window = viewer_window(runtime, record, target, pids)
-            if not window:
-                raise WorkspaceError("No dedicated viewer was found; its placement was left unchanged.")
+            # tmux can attach before Konsole and KWin both report the new viewer.
+            deadline = time.monotonic() + 2 if new_viewer else None
+            while True:
+                target = backend.snapshot()
+                window = viewer_window(runtime, record, target, pids)
+                if window:
+                    break
+                if deadline is None or time.monotonic() >= deadline:
+                    raise WorkspaceError("No dedicated viewer was found; its placement was left unchanged.")
+                time.sleep(0.1)
             source = deepcopy(settings.get("placement") or target)
             if settings.get("placement"):
                 if len(source["windows"]) != 1:

@@ -247,6 +247,35 @@ class BoundaryTests(unittest.TestCase):
             self.assertTrue(workspace.place_viewer(runtime, record))
             backend.assert_not_called()
 
+    def test_new_viewer_appears_after_tmux_attachment(self):
+        import agent_eta_konsole as konsole
+
+        backend = mock.Mock()
+        after = snapshot(("Work", "ABC-123"))
+        after["windows"][0]["desktops"] = ["ABC-123"]
+        backend.snapshot.side_effect = [snapshot(windows=False), snapshot(), after]
+        backend.apply.return_value = {"skipped": []}
+        record = {"workspace": {"jira_key": "ABC-123"}}
+        tab = ("org.kde.konsole-123", "/Windows/1", "1")
+        with mock.patch.object(konsole, "qdbus", return_value="qdbus"), \
+                mock.patch.object(konsole, "find_tab", return_value=tab), \
+                mock.patch.object(konsole, "call", return_value="1"), \
+                mock.patch.object(workspace.time, "sleep"):
+            self.assertTrue(workspace.place_viewer(mock.Mock(), record, [123], backend, new_viewer=True))
+        backend.apply.assert_called_once()
+        self.assertEqual(backend.apply.call_args.args[0]["windows"][0]["desktops"], ["ABC-123"])
+
+    def test_missing_new_viewer_times_out_without_writes(self):
+        backend = mock.Mock()
+        backend.snapshot.return_value = snapshot(windows=False)
+        record = {"workspace": {"jira_key": "ABC-123"}}
+        with mock.patch.object(workspace, "viewer_window", return_value=None), \
+                mock.patch.object(workspace.time, "monotonic", side_effect=[0, 0.1, 2.1]), \
+                mock.patch.object(workspace.time, "sleep"), mock.patch("sys.stderr"):
+            self.assertFalse(workspace.place_viewer(mock.Mock(), record, [123], backend, new_viewer=True))
+        self.assertEqual(backend.snapshot.call_count, 2)
+        backend.apply.assert_not_called()
+
     def test_workspace_failure_leaves_running_session_untouched(self):
         runtime = mock.Mock()
         backend = mock.Mock()
