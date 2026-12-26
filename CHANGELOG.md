@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- TODO 80, `pace` on an account without an open 5h window
 - TODO 79, opening a session brings back closed virtual desktops
 - TODO 64, waiting for the pace shows as overdue
 - TODO 67, pace gate across accounts

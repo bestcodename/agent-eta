@@ -506,3 +506,9 @@ priority.
     target has or that the window stands on, with a test in `test_workspace.py` whose snapshot holds one desktop more.
     The record also still held the snapshot 25 minutes later, so the next opening would have created them once more.
     Belongs to the pruning in 62
+80. (next, bug) **`pace` does not count an account without an open 5h window as on pace.** While no window is open, the
+    reading has no 5h entry, so `check()` in `agent_eta_pace.py` ends with "no usage reading" and `EXIT_NO_READING`,
+    although nothing of that window is used. A caller that only tests for exit 0 then skips the account with the most
+    room, as a batch runner did on 2026-12-26. Fix: when the account has a reading of another window and the missing
+    one is named 5h or 7d, print "no window open, on pace" and exit 0. An unknown name and an account without any
+    reading stay at exit 2. The test goes beside `test_an_unknown_window_name_is_no_reading` in `test_pace.py`
