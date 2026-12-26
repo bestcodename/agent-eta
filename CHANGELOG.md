@@ -34,6 +34,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - TODO: inline effort estimates and account addresses (public repo)
 
+## [2.29.1] - 2026-12-26
+
+### Fixed
+
+- ticket placement waits for Konsole and KWin to identify newly opened viewers
+- Claude branch rows show the source title or assigned desktop when Claude supplies a generic branch name
+
 ## [2.29.0] - 2026-12-26
 
 ### Added

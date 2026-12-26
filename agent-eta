@@ -102,6 +102,7 @@ import agent_eta_providers as providers_api
 import agent_eta_limits as limits_api
 import agent_eta_handoff as handoff_api
 import agent_eta_tmux as tmux_api
+import agent_eta_titles as titles_api
 import agent_eta_konsole as konsole_api
 import agent_eta_workspace as workspace_api
 import agent_eta_model as model
@@ -177,9 +178,6 @@ CODEX_ERRORS = {"usage_limit_exceeded": "usage limit"}
 # The thread has no row in the state database and no rollout, and it fires UserPromptSubmit and tool
 # hooks but never Stop. It is no session anyone works in, so it is never listed.
 CODEX_MEMORY_DIR = "memories"
-# Claude Code keeps a session's title in its transcript and rewrites it now and then. Only the
-# end of a transcript is read first, because a long one runs to tens of megabytes.
-TRANSCRIPT_TAIL = 2 * 1024 * 1024
 UNITS = {}
 for _seconds, _names in (
         (86400, "d day days tag tage"),
@@ -719,41 +717,23 @@ def claude_transcript_paths(session_id):
             for path in glob.glob(os.path.join(directory, "projects", "*", "%s.jsonl" % glob.escape(str(session_id))))]
 
 
-def claude_title(session_id):
-    """The latest custom or generated title in a Claude Code transcript, or None."""
-    paths = claude_transcript_paths(session_id)
-    if not paths:
-        return None
-    try:
-        size = os.path.getsize(paths[0])
-        with open(paths[0], "rb") as handle:
-            for start in ((max(0, size - TRANSCRIPT_TAIL), 0) if size > TRANSCRIPT_TAIL else (0,)):
-                handle.seek(start)
-                titles = {}
-                for line in handle.read(size - start).splitlines():
-                    if b'-title"' not in line:
-                        continue
-                    try:
-                        record = json.loads(line)
-                    except ValueError:
-                        continue
-                    if record.get("type") == "custom-title" and record.get("customTitle"):
-                        titles["custom"] = record["customTitle"]
-                    elif record.get("type") == "ai-title" and record.get("aiTitle"):
-                        titles["ai"] = record["aiTitle"]
-                if titles:
-                    return titles.get("custom") or titles.get("ai")
-    except OSError:
-        pass
-    return None
-
-
-def claude_name(record):
-    """The name a Claude Code session shows. A name the registry only derived from the
-    directory, such as `ai-0b`, gives way to the title in the transcript."""
+def claude_name(record, pid=None):
+    """Respect explicit names except Claude's generic branch label, even with nameSource=user."""
     name = record.get("name")
-    if record.get("nameSource") == "derived" or not name:
-        name = claude_title(record.get("sessionId")) or name
+    if not isinstance(name, str):
+        name = None
+    derived = record.get("nameSource") == "derived" or not name
+    if not derived and not titles_api.BRANCH.fullmatch(name):
+        return name
+    paths = claude_transcript_paths(record.get("sessionId"))
+    if derived and paths:
+        name = titles_api.transcript_title(paths[0]) or name
+    if name and titles_api.BRANCH.fullmatch(name):
+        title = titles_api.branch_title(paths[0]) if paths else None
+        if not title and pid:
+            title = titles_api.desktop_name(managed_terminal({"agent": "claude", "pid": pid}))
+        if title:
+            return title.removesuffix(" (Branch)") + " (Branch)"
     return name or os.path.basename(record.get("cwd") or "") or "-"
 
 
@@ -788,7 +768,7 @@ def session_name(entry, thread_names):
     if entry.get("agent") == "claude" and session.get("pid"):
         record = claude_session(session["pid"])
         if record:
-            return claude_name(record)
+            return claude_name(record, session["pid"])
     if entry.get("agent") == "codex" and session.get("id"):
         name = thread_names.get(session["id"])
         if name:
@@ -828,7 +808,7 @@ def account_sessions(account, directory):
             "account": JETBRAINS_ACCOUNT if client == "phpstorm" else host_account(pid, account),
             "id": record.get("sessionId"),
             "pid": pid,
-            "name": claude_name(record),
+            "name": claude_name(record, pid),
             "state": "idle" if unused else CLAUDE_STATES.get(status, status or "unknown"),
             "waiting_for": record.get("waitingFor") if status == "waiting" else None,
             "since": since / 1000 if isinstance(since, (int, float)) else None,

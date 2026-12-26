@@ -82,8 +82,16 @@ REMAINING, FOR and every countdown of the widget count whole clock minutes, so t
 times beside them: a reset at 06:55:06 reads `2h 33m` from 04:22:00 to 04:22:59. Names
 are resolved at read time, so a renamed session shows its current name. A Claude Code session shows the name in
 `~/.claude/sessions/<pid>.json`, unless that name is only derived from the directory (`nameSource: "derived"`, as in
-`ai-0b`). Then the latest `custom-title` or `ai-title` in its transcript wins, which is the title Claude Code itself
-displays. A Codex thread shows its name from `~/.codex/session_index.jsonl` or the `threads` table of
+`ai-0b`). In that case the transcript supplies the title, preferring `custom-title` over `ai-title`.
+
+Claude Code can label a fork `Branched session (Branch)` and mark that placeholder as user chosen.
+For this placeholder, session and task rows follow `forkedFrom.sessionId` in the same project directory
+for up to eight generations. They show the nearest named source with one `(Branch)` suffix. If the source
+title is unavailable, the managed terminal's assigned ticket or single saved desktop supplies the name.
+Without either, the placeholder stays visible. This lookup never edits Claude's files or requires KWin.
+An explicit rename in Claude replaces the inherited label.
+
+A Codex thread shows its name from `~/.codex/session_index.jsonl` or the `threads` table of
 `~/.codex/state_<n>.sqlite`. A thread Codex has not named yet shows the first line of its first prompt, as the app does. A task whose session is unknown, such as a local run, stands as a session of its own. A Claude Code task whose pid is gone joins the running session with the same session id, because a resume keeps the id under a new pid, while a `/clear` keeps the pid under a new id. A row that only such a task keeps listed stands for no running session, so handoff, attach and `account launch --resume` treat its session as ended.
 
 **Dormant sessions.** An idle session without a running task counts as dormant once it has been idle for more than two

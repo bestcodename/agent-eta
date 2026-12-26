@@ -574,7 +574,7 @@ class Runtime:
         client = self.wait_for_viewer(pane["window"])
         if not client:
             raise TmuxError("no viewer attached within %d s; the agent keeps running" % VIEWER_TIMEOUT)
-        place_viewer(self, record, lineage(client["pid"]))
+        place_viewer(self, record, lineage(client["pid"]), new_viewer=True)
         return {"opened": True, "pids": lineage(client["pid"])}
 
     def wait_for_viewer(self, window, timeout=None):
