@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- TODO 67, a missing 5h reading counts as an unavailable account
 - tests: invented accounts and paths
 - `TODO.md`, `docs/`: descriptions shortened
 - TODO 47, high priority after the fifth occurrence
