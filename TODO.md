@@ -352,10 +352,12 @@ priority.
     `claude/CLAUDE.md`
 68. (proposal) `account launch` into a folder the Claude account has not trusted dies silently, found on 2026-12-08.
     Claude stops at its trust dialog with „No, exit“ preselected, the pane exited within a second with status 0 and the
-    pane-died hook closed the viewer, so the launch printed nothing and left no record (14:18:12; a trusted parent such
-    as `~` does not cover the folder). Check `projects[<dir>].hasTrustDialogAccepted` in the account's `.claude.json`
-    before the launch and refuse with "trust <dir> first: start claude there and answer the dialog", or keep the pane
-    and report its exit during the first seconds
+    pane-died hook closed the viewer, so the launch printed nothing and left no record (14:18:12). Before the launch,
+    ask `claude_trusted()` of `agent_eta_handoff.py` with the account's `.claude.json` and refuse with "trust <dir>
+    first: start claude there and answer the dialog", or keep the pane and report its exit during the first seconds.
+    The folder's own `hasTrustDialogAccepted` is not enough: with it `false` and `true` stored for `~`, Claude Code
+    2.1.358 started without the dialog, 4 of 4 times on 2026-12-26. On 2026-12-08 a trusted `~` did not cover the
+    folder; whether that trust was stored is not known
 69. (proposal) Review turn-completion bell configuration for Agent ETA launches and viewers. On
     the notebook, an already-running direct Codex CLI session continued to produce a turn-end
     bell after `[tui] notifications = false` was saved. The local workaround applied
