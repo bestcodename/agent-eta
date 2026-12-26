@@ -34,7 +34,8 @@ dsh's own session logs, without an ETA. See docs/agent-eta.md.
 
     agent-eta set ID --eta DUR [--label TEXT]
         Give a recorded entry a new ETA from now instead of a second entry. A `run`
-        entry keeps its ETA.
+        entry keeps its ETA. With `self` as ID, a script moves the deadline of the
+        background command it runs in, for example while it waits for a lock.
 
     agent-eta account list [--json]
     agent-eta account refresh [--json]
@@ -97,6 +98,7 @@ from zoneinfo import ZoneInfo
 # The executable is installed through a symlink; its shared helpers live beside its real path.
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import agent_eta_accounts as accounts_api
+import agent_eta_providers as providers_api
 import agent_eta_limits as limits_api
 import agent_eta_handoff as handoff_api
 import agent_eta_tmux as tmux_api
@@ -164,8 +166,6 @@ HANDOFF_WAIT = 1800
 # Measured on codex-cli 0.159.2.
 CODEX_QUESTION_TOOLS = ("request_user_input",)
 ROLLOUT_TAIL = 256 * 1024
-# How long each Claude Code usage window lasts in minutes, by its name in usage-state.json.
-CLAUDE_WINDOWS = {"five_hour": 300, "seven_day": 10080}
 # How many of the most recently written Codex rollouts with a usage reading are searched for the
 # latest one, and how many rollouts are opened at most to find them. Codex writes batches of
 # short threads whose readings are all null, and those must not hide the last real one.
@@ -579,6 +579,35 @@ def load_entries(directory, now, prune=True):
         elif prune:
             remove(path)
     return found
+
+
+def enclosing_entry(directory, now):
+    """The entry of the background command this process runs in, with its path, or (None, None). The nearest
+    ancestor that holds an entry decides."""
+    held = {}
+    for entry, path in load_entries(directory, now, prune=False):
+        holder = entry.get("holder") or {}
+        if holder.get("type") == "pid":
+            held[holder.get("pid")] = (entry, path)
+    return next((held[pid] for pid in lineage(os.getpid()) if pid in held), (None, None))
+
+
+def postpone_enclosing(now, until):
+    """Move the deadline of the background command this process runs in behind a wait until `until`, so the row
+    reads as waiting and not as overdue.
+
+    An ETA that reaches past the wait has counted it already. A shorter one keeps the time it had left for the work
+    after the wait. The list is only a view, so a failure here never ends the wait."""
+    try:
+        entry, path = enclosing_entry(state_dir(), now)
+        if entry is None:
+            return
+        due = entry.get("due")
+        if due and due < until:
+            entry["due"] = int(until + max(0, due - now))
+        write_atomic(path, dict(entry, waiting_until=int(until)))
+    except (StateDirError, OSError):
+        pass
 
 
 # --- sessions -------------------------------------------------------------------------
@@ -1168,12 +1197,11 @@ def claude_usage():
     found = []
     for account, directory in claude_accounts():
         state = read_json(os.path.join(directory, "usage-state.json")) or {}
-        windows = state.get("windows") if isinstance(state.get("windows"), dict) else {}
-        for name, minutes in CLAUDE_WINDOWS.items():
-            window = windows.get(name)
-            if isinstance(window, dict) and isinstance(window.get("used_percentage"), (int, float)):
-                found.append(usage_window(agent_label("claude", account), minutes, window["used_percentage"],
-                                          window.get("resets_at"), state.get("windows_seen_at")))
+        # windows_read_at is when the session that reported them got its last answer, which an idle one keeps repeating.
+        found += [dict(usage_window(agent_label("claude", account), window["minutes"], window["used"],
+                                    window["resets_at"], state.get("windows_seen_at")),
+                       read_at=state.get("windows_read_at"))
+                  for window in providers_api.claude_windows(state)]
     return found
 
 
@@ -1701,7 +1729,25 @@ def read_usage(now, local=False):
 
 
 def cmd_pace(args):
-    return pace_api.pace_action(args, lambda now: read_usage(now)[1]["usage"])
+    # A caller's timeout sends SIGTERM. As a regular exit it still stops the hidden CLI of a running probe.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(128 + signal.SIGTERM))
+    minutes = pace_api.window_lengths(args.window, providers_api.CLAUDE_WINDOWS.values())
+
+    def read_windows(now):
+        store, account_data = read_usage(now)
+        account = next((account for account in account_data["accounts"] if account["id"] == args.account), {})
+        own = [window for window in account_data["usage"] if window.get("account_id") == args.account]
+        if (minutes and account.get("provider") == "claude"
+                and not accounts_api.reading_holds(own, account.get("read_at"), minutes, now)):
+            try:
+                if store.renew_usage(args.account, minutes, now):
+                    account_data = read_usage(now)[1]
+            except AccountError as error:
+                print("agent-eta pace: %s" % error, file=sys.stderr)
+                return pace_api.still_ahead(own, now)
+        return account_data["usage"]
+
+    return pace_api.pace_action(args, read_windows, on_wait=postpone_enclosing)
 
 
 def cmd_list(args):
@@ -2076,9 +2122,12 @@ def cmd_set(args):
     """Give an existing entry a new ETA from now, and a new label with --label. Its start and holder stay, so
     the progress bar keeps counting from the original start and a hook entry still ends with its task."""
     directory = state_dir()
-    path = entry_path(directory, safe_id(args.id))
-    entry = read_json(path)
     now = time.time()
+    if args.id == "self":
+        entry, path = enclosing_entry(directory, now)
+    else:
+        path = entry_path(directory, safe_id(args.id))
+        entry = read_json(path)
     if entry is None or not alive(entry, path, now):
         print("agent-eta set: no entry %s" % args.id, file=sys.stderr)
         return 1
@@ -2088,6 +2137,7 @@ def cmd_set(args):
               file=sys.stderr)
         return 1
     entry["due"] = int(now + args.eta)
+    entry.pop("waiting_until", None)
     if args.label is not None:
         entry["label"] = clip(args.label)
     write_atomic(path, entry)
@@ -2290,7 +2340,7 @@ def build_parser():
     done = sub.add_parser("done", help="remove entries recorded with add")
     done.add_argument("ids", nargs="+")
     setter = sub.add_parser("set", help="give a recorded entry a new ETA from now")
-    setter.add_argument("id", help="the id add printed, or claude-<background task id>")
+    setter.add_argument("id", help="the id add printed, claude-<background task id>, or self inside a background command")
     setter.add_argument("--eta", type=eta_type, required=True)
     setter.add_argument("--label")
     accounts_api.add_parser(sub)

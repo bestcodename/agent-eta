@@ -445,6 +445,9 @@ def place_viewer(runtime, record, pids=None, backend=None):
                 if key not in [desktop["name"] for desktop in source["desktops"]]:
                     source["desktops"].append({"id": "", "name": key})
                 source["windows"][0].update(desktops=[key], all_desktops=False)
+            # Only this window gets placed, so a desktop closed since the capture stays closed unless the window needs it.
+            needed = {desktop["name"] for desktop in target["desktops"]}.union(source["windows"][0]["desktops"])
+            source["desktops"] = [desktop for desktop in source["desktops"] if desktop["name"] in needed]
             plan = reconcile(source, target, {source["windows"][0]["id"]: window["id"]})
             result = backend.apply(plan)
             after = readback(backend, plan)

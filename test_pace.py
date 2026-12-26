@@ -95,13 +95,39 @@ class Action(unittest.TestCase):
         self.assertEqual(slept, [HOUR + pace.WAIT_MARGIN])
         self.assertIn("waiting", out)
 
+    def test_every_wait_is_announced_before_it_starts(self):
+        clock = {"now": NOW}
+        calls = []
+
+        def sleep(seconds):
+            calls.append(("sleep", seconds))
+            clock["now"] += seconds
+
+        pace.pace_action(argparse.Namespace(account="codex", wait=True, window=None),
+                         lambda now: [window(300, 40, 4 * HOUR)], clock=lambda: clock["now"], sleep=sleep,
+                         out=io.StringIO(), on_wait=lambda now, until: calls.append(("wait", now, until)))
+        pause = HOUR + pace.WAIT_MARGIN
+        self.assertEqual(calls, [("wait", NOW, NOW + pause), ("sleep", pause)])
+
     def test_wait_without_a_reading_gives_up(self):
         state, slept, _ = self.run_action(True, lambda now: [])
         self.assertEqual(state, pace.EXIT_NO_READING)
         self.assertEqual(slept, [])
 
 
+class StillAhead(unittest.TestCase):
+    def test_an_old_reading_only_holds_back(self):
+        ahead, behind = window(300, 90, HOUR), window(10080, 10, HOUR)
+        reset = window(300, 90, -HOUR)
+        self.assertEqual(pace.still_ahead([ahead, behind, reset], NOW), [ahead])
+
+
 class WindowName(unittest.TestCase):
+    def test_names_ask_for_their_lengths(self):
+        for names, lengths in ((None, [300, 10080]), (["5h"], [300]), (["31d"], [])):
+            with self.subTest(names):
+                self.assertEqual(pace.window_lengths(names, (300, 10080)), lengths)
+
     def test_names_match_the_list(self):
         self.assertEqual([pace.window_name(m) for m in (300, 10080, 44640, 90)], ["5h", "7d", "31d", "90m"])
 

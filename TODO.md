@@ -337,11 +337,6 @@ priority.
     not; with the shell the session row reads working while the account is at 100 %. Seen on the notebook with
     a session waiting for the Codex 18:01 and Claude 18:30 resets. Fix: a session whose
     only activity is a wait on its own exhausted account counts as blocked
-    - Again on 2026-12-26, five sessions at once. Each had a background command that only waited, in
-      `agent-eta pace --wait` or for a lock behind it, and the rows stood in red as overdue, one by 1h33, although
-      nothing ran late. Fix for this case: `pace --wait` moves the deadline of the command it runs in to its own
-      forecast and marks the row as waiting. The task id of the entry `claude-<task id>` is the name of the output file,
-      which `/proc/<pid>/fd/1` of the process or one of its parents names
 65. (proposal) Let `account launch` place the new session on a named KDE virtual desktop, requested on 2026-12-02. A
     `--desktop NAME` option creates the desktop or reuses one of that name, and moves the viewer there. On 2026-12-02
     a viewer opened as a tab in an existing Konsole on desktop 1, so it could not be moved without
@@ -355,12 +350,6 @@ priority.
     pace, and with `--wait` sleeps until the first one catches up or resets. A session or batch then moves there by
     handoff. Global rule "A paced Claude session follows the 5h pace of the next account to unblock" in bestcodename/ai
     `claude/CLAUDE.md`
-    - **An account without a 5h reading counts as unavailable**, seen on 2026-12-26 from 01:13 to 01:52. `pace` said „no
-      usage reading“ (exit 2) for an idle account, at 01:53 its reading showed 9 % used at a tick of 15 %, so the window
-      had been open since ca. 01:08. `usage-state.json` named only `seven_day` until then, with `windows_seen_at` one
-      minute old. A runner over three accounts used two of them for 40 minutes. Measure why the row is missing first,
-      a missing row is no proof of an unused window. `pace --wait` also returns at once with exit 2, so a caller that
-      only waits for its end goes on without being on pace
 68. (proposal) `account launch` into a folder the Claude account has not trusted dies silently, found on 2026-12-08.
     Claude stops at its trust dialog with „No, exit“ preselected, the pane exited within a second with status 0 and the
     pane-died hook closed the viewer, so the launch printed nothing and left no record (14:18:12; a trusted parent such
@@ -499,16 +488,9 @@ priority.
       The CLI gets one `DETAILS` column in `render_sessions()`, the widget extends `Logic.detailLine()`
     - **Tests.** Model or effort changed within a session, sub-agent records skipped, context after a compaction, a
       transcript without an answer, an older remote host without the fields, each `row_details` value
-79. (bug) **Opening a session brings back closed virtual desktops.** Seen on 2026-12-25: three desktops closed at 23:24
-    were there again, empty, at 23:45:28, the second in which a session record with a stored `placement` was written.
-    `place_viewer()` hands the whole stored snapshot to `desktop_plan()`, which creates every name that is missing,
-    although only one window gets placed. Fix: before `reconcile()`, keep in `source["desktops"]` only the names that the
-    target has or that the window stands on, with a test in `test_workspace.py` whose snapshot holds one desktop more.
-    The record also still held the snapshot 25 minutes later, so the next opening would have created them once more.
-    Belongs to the pruning in 62
-80. (next, bug) **`pace` does not count an account without an open 5h window as on pace.** While no window is open, the
-    reading has no 5h entry, so `check()` in `agent_eta_pace.py` ends with "no usage reading" and `EXIT_NO_READING`,
-    although nothing of that window is used. A caller that only tests for exit 0 then skips the account with the most
-    room, as a batch runner did on 2026-12-26. Fix: when the account has a reading of another window and the missing
-    one is named 5h or 7d, print "no window open, on pace" and exit 0. An unknown name and an account without any
-    reading stay at exit 2. The test goes beside `test_an_unknown_window_name_is_no_reading` in `test_pace.py`
+81. (proposal) A usage reading without an answer time counts as fresh, found on 2026-12-26 while `pace` learned to renew
+    one. `statusline.py` of bestcodename/ai records no `windows_read_at` for a session without a transcript, such as one
+    that was opened or cleared and then left at the prompt. It repeats the windows of its start on every render, so
+    `AccountStore.snapshot()` takes them as answered just now, and so does `pace`. Not seen in practice yet. Proposal:
+    accept such a reading only when it moves on from the stored one, by a later reset or by more usage in the same
+    window, and count its age from when it was first seen. Tests: a repeated render keeps the age, a new window is taken

@@ -148,9 +148,10 @@ and the web app that TODO.md proposes. Since 0.67.0 it carries what the widget w
   renamed there, else the root's directory name.
 - A Claude session of PhpStorm's AI chat has `client: "phpstorm"`, every other session `null` or no field.
 - The top-level `accounts` array inventories monitored accounts even without readings. Each entry carries `id`,
-  `provider`, `agent`, `name`, `can_remove`, `default_directory`, `auth_state`, `usage_status`, `seen_at`, `checked_at`
-  and a safe `error` message. Authentication is `authenticated`, `logged_out`, `mismatch` or `unknown`; usage is
-  `current`, `stale` or `unavailable`. The existing `usage` array remains, with additive account and freshness metadata.
+  `provider`, `agent`, `name`, `can_remove`, `default_directory`, `auth_state`, `usage_status`, `seen_at`, `read_at`,
+  `checked_at` and a safe `error` message. Authentication is `authenticated`, `logged_out`, `mismatch` or `unknown`;
+  usage is `current`, `stale` or `unavailable`. The existing `usage` array remains, with additive account and freshness
+  metadata.
 
 ### Where the session state comes from
 
@@ -296,12 +297,18 @@ Remote Control session (TODO 71). The request opens a 5-hour window (measured on
 window pauses the probe and the account note reads `Probe paused, no 5h window`. A probed reading of an authenticated Claude account counts as
 current for 20 minutes, the probe age plus one refresh interval; other readings for 5 minutes. Each account trusts that folder once, by starting
 `claude-account run <name>` there and accepting the prompt; until then the account shows the probe's error.
-`AGENT_ETA_NO_USAGE_PROBE=1` turns the probe off. Codex's
-windows come from the latest `token_count` event whose `rate_limits` carry windows, searched in the five most recently
-written rollout transcripts that hold such a reading, at most 50 back. Codex writes batches of short threads whose
-readings are all null, and on 2026-10-05 eight of them from the day before hid the last real reading, which showed the
-weekly window at 100 percent. Each window comes with its length in `window_minutes`. A window whose reset lies in the past
-has started over since its reading, so its row shows `?` until a newer reading arrives, and it counts as having room.
+`AGENT_ETA_NO_USAGE_PROBE=1` turns the probe off.
+
+An open session repeats the windows of its last answer on every render, also hours later, and leaves out one that has
+reset since. Headless runs record none. `read_at` is therefore the time of the answer behind a reading and `seen_at`
+that of the render. Where two readings of one login compete, also between hosts, the newer answer wins.
+
+Codex's windows come from the latest `token_count` event whose `rate_limits` carry windows, searched in the five most
+recently written rollout transcripts that hold such a reading, at most 50 back. Codex writes batches of short threads
+whose readings are all null, and on 2026-10-05 eight of them from the day before hid the last real reading, which showed
+the weekly window at 100 percent. Each window comes with its length in `window_minutes`. A window whose reset lies in
+the past has started over since its reading, so its row shows `?` until a newer reading arrives, and it counts as having
+room.
 
 The CLI now saves readings in an account-scoped persistent cache. A missing local reading cannot remove an account
 or erase a cached reading. A reproduction on 2026-10-14 showed that 50 newer rollouts without readings hid an older
@@ -693,15 +700,25 @@ The widget's settings page *Usage limits* runs the same commands. `codex_handoff
 `claude:me@example.org`, against its tick, the share of the window that has passed. It exits 0 when no window's
 usage runs ahead of its tick, 1 when one does, and 2 without a reading. Each window prints one line, and an ahead
 one names when the tick reaches its usage, its reset at 100 %. A reading of a window that has reset since counts
-as on pace. `--wait` sleeps until a minute past the latest catch-up, reads again and exits 0 once every window is
-on pace, so a batch runner that calls it before each run spends a quota no faster than time passes. `--window 5h`
-(repeatable) checks only the named windows, so a long window that ran ahead does not hold the batch for days:
+as on pace where it cannot be renewed, as for Codex. `--wait` sleeps until a minute past the latest catch-up, reads
+again and exits 0 once every window is on pace, so a batch runner that calls it before each run spends a quota no
+faster than time passes. `--window 5h` (repeatable) checks only the named windows, so a long window that ran ahead
+does not hold the batch for days:
 
 ```sh
 while agent-eta pace codex --window 5h --wait; do
     run_next_task || break
 done
 ```
+
+For a Claude account, `pace` renews the reading first when the last answer behind it is older than 15 minutes, or when a
+checked window is missing or has reset since. It uses the hidden CLI start of [Usage windows](#usage-windows), which
+takes up to a minute and opens a 5-hour window when none runs. When that fails, the reason goes to stderr and only a
+reading that was already ahead still counts, so the exit code is 1 or 2 and never 0. The failure holds for the next 15
+minutes. `AGENT_ETA_NO_USAGE_PROBE=1` turns this off as well and leaves the last reading.
+
+While `--wait` sleeps inside a background command, the row of that command reads „waits until 05:27“. Its deadline
+moves to the end of the wait plus the time it had left, unless its ETA reaches past the wait already.
 
 ## Install
 
@@ -786,6 +803,10 @@ beside the stale one. The entry keeps its start, so the progress bar still count
 hook entry still ends with its task. A background command recorded by the Claude hook has the id `claude-<task id>`,
 and every id is in `agent-eta list --json`. A `run` entry is refused, because its lock lives on the file that a
 rewrite would replace. A turn ETA is revised with another `agent-eta turn --eta …`.
+
+`agent-eta set self --eta 30m` moves the entry of the background command it is called from. A script that waits for a
+lock or polls for a free account calls it on every round, so its row does not turn overdue while nothing runs late.
+Outside a listed background command it exits 1.
 
 Every hook call adds one line to `hook.log` in the state directory, with the event, the agent, the session and tool ids
 and what the hook did. The command text never goes there. The log rotates at 256 KB.

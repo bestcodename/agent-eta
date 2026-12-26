@@ -314,6 +314,55 @@ class Commands(StateTest):
         self.put("claude-bdead", holder={"type": "pid", "pid": self.dead_pid(), "start": 1})
         self.assertEqual(self.cli("set", "claude-bdead", "--eta", "5m").returncode, 1)
 
+    def own_entry(self, entry_id="claude-bself1", **fields):
+        """An entry held by this test process, as a background command holds the one its script runs in."""
+        holder = {"type": "pid", "pid": os.getpid(), "start": eta.proc_start(os.getpid())}
+        return self.put(entry_id, holder=holder, source="hook", **fields)
+
+    def test_set_self_moves_the_entry_of_the_enclosing_command(self):
+        missing = self.cli("set", "self", "--eta", "5m")
+        self.assertEqual(missing.returncode, 1)
+        self.assertIn("no entry self", missing.stderr)
+        self.own_entry(eta=60)
+        neighbour = subprocess.Popen(["sleep", "30"])
+        self.addCleanup(neighbour.wait)
+        self.addCleanup(neighbour.kill)
+        other = self.put("claude-bother", eta=60, holder={"type": "pid", "pid": neighbour.pid,
+                                                          "start": eta.proc_start(neighbour.pid)})
+        moved = self.cli("set", "self", "--eta", "30m", "--label", "waits for the lock")
+        self.assertEqual(moved.returncode, 0, moved.stderr)
+        entry = eta.read_json(eta.entry_path(self.dir, "claude-bself1"))
+        self.assertAlmostEqual(entry["due"], time.time() + 1800, delta=5)
+        self.assertEqual(entry["label"], "waits for the lock")
+        self.assertEqual(eta.read_json(eta.entry_path(self.dir, "claude-bother"))["due"], other["due"])
+
+    def test_a_wait_moves_the_deadline_and_marks_the_row_until_it_ends(self):
+        now = int(time.time())
+        until = now + 3600
+        cases = [("a short ETA counts from the end of the wait", 600, until + 600),
+                 ("an ETA past the wait has counted it", 5400, now + 5400),
+                 ("an overdue one is due when the wait ends", -60, until),
+                 ("no ETA stays none", None, None)]
+        for label, length, due in cases:
+            with self.subTest(label), mock.patch.dict(os.environ, AGENT_ETA_DIR=str(self.dir)):
+                self.own_entry(label="Blind check", eta=length, now=now)
+                eta.postpone_enclosing(now, until)
+                entry = eta.read_json(eta.entry_path(self.dir, "claude-bself1"))
+                self.assertEqual(entry["due"], due)
+                row = eta.model.task_view(entry, now + 60)
+                self.assertFalse(row["overdue"])
+                self.assertEqual(row["label"], "Blind check (waits until %s)"
+                                 % time.strftime("%H:%M", time.localtime(until)))
+                self.assertEqual(eta.model.task_view(entry, until)["label"], "Blind check")
+        self.assertEqual(self.cli("set", "claude-bself1", "--eta", "5m").returncode, 0)
+        self.assertNotIn("waiting_until", eta.read_json(eta.entry_path(self.dir, "claude-bself1")))
+
+    def test_a_wait_outside_a_background_command_changes_nothing(self):
+        entry = self.put("add-1", eta=60)
+        with mock.patch.dict(os.environ, AGENT_ETA_DIR=str(self.dir)):
+            eta.postpone_enclosing(time.time(), time.time() + 3600)
+        self.assertEqual(eta.read_json(eta.entry_path(self.dir, "add-1")), entry)
+
     def test_set_refuses_a_run_entry(self):
         path = eta.entry_path(self.dir, "run-1")
         lock = eta.write_locked(path, eta.make_entry("run-1", "other", "probe", 60, {"type": "lock"}, "run"))

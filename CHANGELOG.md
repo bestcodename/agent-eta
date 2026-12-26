@@ -9,8 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- TODO 80, `pace` on an account without an open 5h window
-- TODO 79, opening a session brings back closed virtual desktops
+- TODO 81, usage readings without an answer time
 - TODO 64, waiting for the pace shows as overdue
 - TODO 67, pace gate across accounts
 - TODO 68, launch into an untrusted folder
@@ -25,7 +24,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- TODO 67, a missing 5h reading counts as an unavailable account
 - tests: invented accounts and paths
 - `TODO.md`, `docs/`: descriptions shortened
 - TODO 47, high priority after the fifth occurrence
@@ -35,6 +33,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Removed
 
 - TODO: inline effort estimates and account addresses (public repo)
+
+## [2.29.0] - 2026-12-26
+
+### Added
+
+- `agent-eta set self`: new ETA for the background command a script runs in
+- `pace`: renews an old, incomplete or ended Claude reading first
+- account field `read_at`, time of the answer behind a usage reading
+
+### Changed
+
+- `pace --wait`: row of its background command reads „waits until HH:MM“, deadline moves behind the wait
+- `pace`: exit 1 or 2, never 0, on a Claude reading that could not be renewed
+
+### Fixed
+
+- opening a session no longer recreates virtual desktops closed since its capture
+- the old usage an idle session repeats no longer replaces a newer reading, also between hosts
+
+### Removed
+
+- TODO 79 and 80, the pace waits of TODO 64 and the missing 5h reading of TODO 67, done
 
 ## [2.28.4] - 2026-12-11
 

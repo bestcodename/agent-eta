@@ -27,6 +27,9 @@ Missing names are inserted before the next source desktop when existing order pe
 Ordering differences are reported. Destination-only desktops remain. The union must fit KWin's 20-desktop capacity.
 Desktops are never renamed, removed or automatically pruned.
 
+Placing the viewer of one session creates at most the desktop that viewer stands on. Other desktops of the captured
+snapshot that were closed since stay closed.
+
 Managed windows match through their native session identity. Konsole lookup reads D-Bus tab metadata without
 selecting tabs. A viewer match requires one tab and exactly one normal window belonging to that Konsole process.
 Other applications require unique, exact desktop-file, class, instance, role and caption identities on both sides.

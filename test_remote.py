@@ -76,7 +76,7 @@ class SharedUsageTest(unittest.TestCase):
     def test_newer_matching_identity_replaces_usage_and_keeps_local_actions(self):
         before = copy.deepcopy((self.local, self.cache))
         found = remote.shared_usage(self.local, self.cache, 1000)
-        self.assertEqual(found["accounts"][0], dict(self.account, seen_at=990, usage_status="current"))
+        self.assertEqual(found["accounts"][0], dict(self.account, seen_at=990, read_at=990, usage_status="current"))
         self.assertEqual(found["usage"][0]["agent"], "claude/here")
         self.assertEqual(found["usage"][0]["account_id"], "claude:here")
         self.assertEqual(found["usage"][0]["used"], 91)
@@ -115,6 +115,14 @@ class SharedUsageTest(unittest.TestCase):
     def test_an_older_stale_peer_reading_never_replaces_a_newer_local_one(self):
         local = {"accounts": [dict(self.account, seen_at=700)], "usage": []}
         self.assertEqual(remote.shared_usage(local, self.stale_peer(600), 1000), local)
+
+    def test_the_newer_answer_wins_over_the_one_an_idle_peer_session_repeats(self):
+        for local_read, peer_read, used in ((800, 500, None), (500, 800, 91)):
+            with self.subTest(local=local_read, peer=peer_read):
+                self.source.update(read_at=peer_read)
+                local = {"accounts": [dict(self.account, seen_at=800, read_at=local_read)], "usage": []}
+                found = remote.shared_usage(local, self.cache, 1000)
+                self.assertEqual([window["used"] for window in found["usage"]], [used] if used else [])
 
     def test_a_current_peer_reading_older_than_five_minutes_shows_as_stale(self):
         self.source.update(seen_at=600)
