@@ -355,6 +355,12 @@ priority.
     pace, and with `--wait` sleeps until the first one catches up or resets. A session or batch then moves there by
     handoff. Global rule "A paced Claude session follows the 5h pace of the next account to unblock" in bestcodename/ai
     `claude/CLAUDE.md`
+    - **An account without a 5h reading counts as unavailable**, seen on 2026-12-26 from 01:13 to 01:52. `pace` said „no
+      usage reading“ (exit 2) for an idle account, at 01:53 its reading showed 9 % used at a tick of 15 %, so the window
+      had been open since ca. 01:08. `usage-state.json` named only `seven_day` until then, with `windows_seen_at` one
+      minute old. A runner over three accounts used two of them for 40 minutes. Measure why the row is missing first,
+      a missing row is no proof of an unused window. `pace --wait` also returns at once with exit 2, so a caller that
+      only waits for its end goes on without being on pace
 68. (proposal) `account launch` into a folder the Claude account has not trusted dies silently, found on 2026-12-08.
     Claude stops at its trust dialog with „No, exit“ preselected, the pane exited within a second with status 0 and the
     pane-died hook closed the viewer, so the launch printed nothing and left no record (14:18:12; a trusted parent such
