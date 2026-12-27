@@ -298,6 +298,8 @@ def quota_exhaustion(window, now):
     Cached usage must not appear to slow down as the clock advances. Native freshness
     classification controls eligibility; the reading must belong to this window.
     This is a projection, never an activity signal or a replacement for the reset.
+    It counts to the cutoff in `block_at`, 100 by default, because the account counts as blocked
+    from there. A window that is `reached` has nothing left to project.
     """
     result = {"state": "unavailable", "at": None}
     used, minutes, reset, seen = (window.get(key) for key in ("used", "minutes", "resets_at", "seen_at"))
@@ -312,16 +314,17 @@ def quota_exhaustion(window, now):
     elapsed = seen - (reset - minutes * 60)
     if elapsed < 0:
         return result
-    if used >= 100:
+    limit = window.get("block_at") or 100
+    if window.get("reached") or used >= limit:
         result["state"] = "exhausted"
     elif used == 0:
         result["state"] = "no_usage"
     elif elapsed == 0:
         result["state"] = "insufficient"
-    elif used * minutes * 60 <= 100 * elapsed:
+    elif used * minutes * 60 <= limit * elapsed:
         result["state"] = "until_reset"
     else:
-        result.update(state="before_reset", at=math.ceil(seen + (100 - used) * elapsed / used))
+        result.update(state="before_reset", at=math.ceil(seen + (limit - used) * elapsed / used))
     return result
 
 

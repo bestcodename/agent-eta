@@ -862,6 +862,7 @@ and what the hook did. The command text never goes there. The log rotates at 256
   ends the block.
   Each window separately estimates exhaustion at the average rate since its inferred start (`resets_at - minutes * 60`).
   The calculation uses its latest current `seen_at`, so cached readings do not appear to slow down between polls.
+  It counts to the cutoff at which the account counts as blocked, and a window past it reads "cutoff reached".
   A projection at or beyond reset reads "lasts until reset". Zero usage, no elapsed time, exhausted quotas, stale readings and missing data have explicit states. A passed projection remains an estimate.
   The estimate stands in short form on the line above the bar, between the window length and the reset, as in
   `5h  runs out in 15m (04:39)  80% · resets in 4h 0m (08:24)`, and gives way to the reset when the popup is narrow.

@@ -439,6 +439,15 @@ test("the short estimate beside the reset names the same outcome", () => {
     }
 });
 
+test("a window blocked at its cutoff names the cutoff instead of a run-out time", () => {
+    const window = {exhaustion: {state: "exhausted", at: null}, blocked_by: "cutoff", block_at: 97};
+    assert.equal(logic.exhaustionShort(window, 0), "cutoff reached");
+    assert.equal(logic.exhaustionText(window, 0), "Cutoff of 97% reached.");
+    const full = {...window, blocked_by: "limit"};
+    assert.equal(logic.exhaustionShort(full, 0), "exhausted");
+    assert.equal(logic.exhaustionText(full, 0), "Quota exhausted.");
+});
+
 test("signals notify a new wait, an ETA that ran over and a reset limit, once each", () => {
     const before = fixture("signals-before");
     const after = fixture("signals-after");
