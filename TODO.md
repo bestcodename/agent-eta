@@ -232,8 +232,9 @@ priority.
     the transcript match: render a reminder whose owner has no live process as its own row under its label, marked
     as orphaned, and add `agent-eta adopt <id>` that moves it to the calling session, documented for handover
     files
-    Seen 5 times: twice on 2026-11-17, twice on 2026-12-01 and once on 2026-12-25, when the usage cutoff moved a
-    session to another account and its reminder stayed behind as `unknown`. Raised to high with the fifth
+    Seen 6 times: twice on 2026-11-17, twice on 2026-12-01, once on 2026-12-25 and once on 2026-12-27. In the last two
+    the usage cutoff moved a session to another account and its reminder stayed behind as `unknown`, on 2026-12-27
+    as a countdown for a review that had ended 20 minutes before. Raised to high with the fifth
 48. (low, proposal) Split `agent-eta`, which is past the 2000-line refactor mark, by moving the Claude and Codex
     collectors into `agent_eta_collect.py`
 49. (proposal) Show a plan completion meter with the percentage and completed step count in each applicable
