@@ -258,6 +258,25 @@ class QuotaExhaustion(unittest.TestCase):
             self.assertEqual(self.estimate(used=used), {"state": "until_reset", "at": None})
         self.assertEqual(self.estimate(used=21)["state"], "before_reset")
 
+    def test_the_projection_counts_to_the_cutoff(self):
+        # 80 percent in one hour leaves 16 percentage points to a cutoff of 96, at 45 s each.
+        self.assertEqual(self.estimate(block_at=96), {"state": "before_reset", "at": NOW + 720})
+        self.assertEqual(self.estimate(used=20, block_at=99)["state"], "before_reset")
+        self.assertEqual(self.estimate(block_at=80), {"state": "exhausted", "at": None})
+        self.assertEqual(self.estimate(block_at=None), {"state": "before_reset", "at": NOW + 900})
+
+    def test_a_window_blocked_at_its_cutoff_has_no_run_out_time(self):
+        reading = {"agent": "claude", "used": 98, "minutes": 10080, "resets_at": NOW + 10 * 3600,
+                   "seen_at": NOW, "usage_status": "current"}
+        blocked, = model.usage_view(NOW, [reading], block_at=lambda window: 97)
+        self.assertEqual(blocked["blocked_by"], "cutoff")
+        self.assertEqual(blocked["exhaustion"], {"state": "exhausted", "at": None})
+        # The widget blocks from the whole percent it shows, so 96.6 is past a cutoff of 97, too.
+        rounded, = model.usage_view(NOW, [dict(reading, used=96.6)], block_at=lambda window: 97)
+        self.assertEqual(rounded["exhaustion"]["state"], "exhausted")
+        open_, = model.usage_view(NOW, [reading])
+        self.assertEqual(open_["exhaustion"]["state"], "before_reset")
+
     def test_stale_or_missing_readings_never_get_a_projection(self):
         self.assertEqual(self.estimate(usage_status="stale"), {"state": "stale", "at": None})
         self.assertEqual(self.estimate(used=100, usage_status="stale")["state"], "stale")

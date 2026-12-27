@@ -411,7 +411,8 @@ export function exhaustionText(window, now) {
             ? `Estimated exhaustion ${resetText(estimate.at, now)} at current average rate.`
             : `Estimated exhaustion time passed (${formatClock(estimate.at, now)}, average rate).`;
     case "until_reset": return "Estimated to last until reset at current average rate.";
-    case "exhausted": return "Quota exhausted.";
+    case "exhausted":
+        return window.blocked_by === "cutoff" ? `Cutoff of ${window.block_at}% reached.` : "Quota exhausted.";
     case "no_usage": return "No usage yet. No exhaustion estimate.";
     case "insufficient": return "No estimate yet. More history needed.";
     case "stale": return "No estimate. Reading is stale.";
@@ -429,7 +430,7 @@ export function exhaustionShort(window, now) {
         return estimate.at > now ? `runs out ${resetText(estimate.at, now)}`
             : `run-out passed (${formatClock(estimate.at, now)})`;
     case "until_reset": return "lasts until reset";
-    case "exhausted": return "exhausted";
+    case "exhausted": return window.blocked_by === "cutoff" ? "cutoff reached" : "exhausted";
     case "no_usage": return "no usage yet";
     case "insufficient": return "estimate needs history";
     case "stale": return "stale, no estimate";

@@ -36,6 +36,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - TODO: inline effort estimates and account addresses (public repo)
 
+## [2.29.2] - 2026-12-27
+
+### Fixed
+
+- The estimate on a usage bar counts to the account's cutoff instead of 100 %, and a blocked window reads
+  "cutoff reached" instead of a run-out time
+
 ## [2.29.1] - 2026-12-26
 
 ### Fixed
