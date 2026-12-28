@@ -342,10 +342,14 @@ priority.
     `--desktop NAME` option creates the desktop or reuses one of that name, and moves the viewer there. On 2026-12-02
     a viewer opened as a tab in an existing Konsole on desktop 1, so it could not be moved without
     moving other sessions; `attach --json` reported the PIDs but no window id
-66. (proposal) A pace mode that keeps the 5h window at its tick and spreads the rest of the 7d window over the 5h
+66. (high, proposal) A pace mode that keeps the 5h window at its tick and spreads the rest of the 7d window over the 5h
     windows left until its reset, including a last one, requested on 2026-12-02. Today `pace` blocks
     as soon as 7d is ahead of its tick, which halts all work for days once 7d ran ahead. Budget:
     7d allowed = used at start + (100 − used at start) × elapsed / remaining; option on `pace`, e.g. `--spread-7d`
+    Asked for again on 2026-12-28, for several accounts at once: with one account used up for its week, the others have to
+    last until it is back, so the horizon is the next weekly reset of a used-up account, not the own one. Needed there:
+    a cap below 100 % that stays free for interactive work, a line that rises once a day, `--wait`, and a list or widget
+    that shows the line of the day. The line has to be stored, because every caller must see the same start value
 67. (proposal) A pace gate across accounts that follows the next account to unblock, requested on 2026-12-02.
     `agent-eta pace claude --window 5h` checks every Claude account, exits 0 naming the account whose 5h window is on
     pace, and with `--wait` sleeps until the first one catches up or resets. A session or batch then moves there by
