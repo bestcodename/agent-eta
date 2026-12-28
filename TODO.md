@@ -338,6 +338,10 @@ priority.
     not; with the shell the session row reads working while the account is at 100 %. Seen on the notebook with
     a session waiting for the Codex 18:01 and Claude 18:30 resets. Fix: a session whose
     only activity is a wait on its own exhausted account counts as blocked
+    Second report on 2026-12-28, with a wait for the pace instead of a reset: two sessions waiting in `pace --wait` stood
+    in red as 1h44 and 1h10 over. Their due time was set once at the start, and it moves whenever the account is used
+    in the meantime. `pace` knows the time, so with `--wait` it should correct its own entry, as `agent-eta set self`
+    already allows, and the row should read as waiting for the account, not as overdue
 65. (proposal) Let `account launch` place the new session on a named KDE virtual desktop, requested on 2026-12-02. A
     `--desktop NAME` option creates the desktop or reuses one of that name, and moves the viewer there. On 2026-12-02
     a viewer opened as a tab in an existing Konsole on desktop 1, so it could not be moved without
