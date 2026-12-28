@@ -338,10 +338,6 @@ priority.
     not; with the shell the session row reads working while the account is at 100 %. Seen on the notebook with
     a session waiting for the Codex 18:01 and Claude 18:30 resets. Fix: a session whose
     only activity is a wait on its own exhausted account counts as blocked
-    Second report on 2026-12-28, with a wait for the pace instead of a reset: two sessions waiting in `pace --wait` stood
-    in red as 1h44 and 1h10 over. Their due time was set once at the start, and it moves whenever the account is used
-    in the meantime. `pace` knows the time, so with `--wait` it should correct its own entry, as `agent-eta set self`
-    already allows, and the row should read as waiting for the account, not as overdue
 65. (proposal) Let `account launch` place the new session on a named KDE virtual desktop, requested on 2026-12-02. A
     `--desktop NAME` option creates the desktop or reuses one of that name, and moves the viewer there. On 2026-12-02
     a viewer opened as a tab in an existing Konsole on desktop 1, so it could not be moved without
@@ -354,6 +350,8 @@ priority.
     last until it is back, so the horizon is the next weekly reset of a used-up account, not the own one. Needed there:
     a cap below 100 % that stays free for interactive work, a line that rises once a day, `--wait`, and a list or widget
     that shows the line of the day. The line has to be stored, because every caller must see the same start value
+    The interim script outside of this repository showed on 2026-12-28 why this belongs into `pace`: its waits stood in red
+    as 1h44 and 1h10 over, because it did not postpone its own entry, which `pace --wait` does since 2.29.0
 67. (proposal) A pace gate across accounts that follows the next account to unblock, requested on 2026-12-02.
     `agent-eta pace claude --window 5h` checks every Claude account, exits 0 naming the account whose 5h window is on
     pace, and with `--wait` sleeps until the first one catches up or resets. A session or batch then moves there by
