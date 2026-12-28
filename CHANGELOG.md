@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - TODO 81, usage readings without an answer time
 - TODO 64, waiting for the pace shows as overdue
+- TODO 66, a daily share of the 7d window across accounts, high priority
 - TODO 67, pace gate across accounts
 - TODO 68, launch into an untrusted folder
 - TODO 71, usage probe without Remote Control
