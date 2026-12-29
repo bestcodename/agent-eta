@@ -207,7 +207,8 @@ priority.
     Codex app that is not connected leaves the session `working`. No hook ran for 59 minutes there, only the pane
     showed the dialog. Proposal: a parity
     table per feature and provider in docs/agent-eta.md, each gap closed in agent-eta or marked as an upstream limit
-    with its evidence, and closable gaps filed or joined to the items above
+    with its evidence, and closable gaps filed or joined to the items above. On 2026-12-29 at 13:38 a Codex CLI
+    session resumed in the managed tmux was missing from `list`; cause unknown, a session waits for its first hook
 42. (low, proposal) Compact `docs/agent-eta.md`, which passed 1000 lines with 2.14.0 (1005 on 2026-11-14) and grows
     further with the parity table of #41. Delete resolved notes, drop text later measurements superseded and merge
     sections that repeat each other, such as the remote-host facts spread over the contract, CLI and widget parts;
@@ -341,7 +342,9 @@ priority.
 65. (proposal) Let `account launch` place the new session on a named KDE virtual desktop, requested on 2026-12-02. A
     `--desktop NAME` option creates the desktop or reuses one of that name, and moves the viewer there. On 2026-12-02
     a viewer opened as a tab in an existing Konsole on desktop 1, so it could not be moved without
-    moving other sessions; `attach --json` reported the PIDs but no window id
+    moving other sessions; `attach --json` reported the PIDs but no window id. `attach --host` needs the option as
+    well (2026-12-29): the viewer of a remote session opens on the desktop in view and pulls the user there. A
+    viewer opened by process number instead of session ID is also not recognized later, so a click opens a second
 66. (high, proposal) A pace mode that keeps the 5h window at its tick and spreads the rest of the 7d window over the 5h
     windows left until its reset, including a last one, requested on 2026-12-02. Today `pace` blocks
     as soon as 7d is ahead of its tick, which halts all work for days once 7d ran ahead. Budget:
@@ -503,3 +506,9 @@ priority.
     `AccountStore.snapshot()` takes them as answered just now, and so does `pace`. Not seen in practice yet. Proposal:
     accept such a reading only when it moves on from the stored one, by a later reset or by more usage in the same
     window, and count its age from when it was first seen. Tests: a repeated render keeps the age, a new window is taken
+82. (next, bug) An older usage reading replaced a newer one, seen on 2026-12-29. At 15:44 `list` showed an account with
+    100 % of its 7d window, read 7 minutes before. At 16:40 it showed 21 % for the same window, read 3 days and 13
+    hours before, and `(no usage limit reached)`. Its probe was paused all the time. A script that looks for a free
+    account would take this one, so a reading must never replace one with a later answer time in the same window. The
+    way it came back is not measured. Look first at a second source that is merged in, such as the other host or a
+    session registry. Tests: an older reading of the same window is dropped, a new window is taken

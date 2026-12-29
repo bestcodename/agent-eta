@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- TODO 82, an older usage reading replaced a newer one
 - TODO 81, usage readings without an answer time
 - TODO 64, waiting for the pace shows as overdue
 - TODO 66, a daily share of the 7d window across accounts, high priority
