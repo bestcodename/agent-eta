@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- TODO 65, every window opens directly on its virtual desktop, tested way with a KWin script, high priority
 - TODO 82, an older usage reading replaced a newer one
 - TODO 81, usage readings without an answer time
 - TODO 64, waiting for the pace shows as overdue
