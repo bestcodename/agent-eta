@@ -178,6 +178,35 @@ class Cache(Isolated):
             self.assertFalse(self.store.refresh(now=1299))
             self.assertTrue(self.store.refresh(now=1300))
 
+    def login(self, identifier, name, written):
+        path = pathlib.Path(self.store.find(identifier)["directory"]) / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_text("{}")
+        os.utime(path, (written, written))
+
+    def test_a_login_after_the_last_refresh_is_checked_without_the_throttle(self):
+        self.registered(("work",))
+        for identifier, name in (("claude:work", ".credentials.json"), ("codex", "auth.json")):
+            with self.subTest(identifier):
+                self.seed("claude:work", auth_state="authenticated")
+                self.seed("codex", auth_state="authenticated")
+                self.seed(identifier, auth_state="logged_out")
+                self.store.update(lambda cache: cache.update(refresh_attempted_at=1000))
+                self.login(identifier, name, 1010)
+                self.assertTrue(self.store._due(1020))
+                self.assertFalse(self.store._due(1030))
+
+    def test_new_credentials_of_a_logged_in_account_or_from_the_future_keep_the_throttle(self):
+        self.registered(("work",))
+        self.seed("codex", auth_state="authenticated")
+        self.store.update(lambda cache: cache.update(refresh_attempted_at=1000))
+        self.seed("claude:work", auth_state="authenticated")
+        self.login("claude:work", ".credentials.json", 1010)
+        self.assertFalse(self.store._due(1020))
+        self.seed("claude:work", auth_state="logged_out")
+        self.login("claude:work", ".credentials.json", 5000)
+        self.assertFalse(self.store._due(1020))
+
     def test_poll_schedules_only_one_worker_and_passes_the_lock(self):
         os.environ.pop("AGENT_ETA_NO_REFRESH")
         with mock.patch.object(subprocess, "Popen") as popen:

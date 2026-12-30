@@ -68,12 +68,6 @@ priority.
 15. (low) A Claude Code session that a handoff started holds no ExitPlanMode approval, so moving it on to Codex forks
     a summary and plans again. Proposal: count such a session as approved from the completed handoff record that
     started it with an approved plan.
-16. (next) Investigate the modal still showing *Log in* after login. The original 2026-11-03 report says
-    "shows login even after logging in"; the recorded interpretation was that the button failed while `/login`
-    worked. On 2026-11-13 the user confirmed that the account-menu login for one account opened a terminal and
-    browser, and the native auth-status classification was authenticated. Browser authorization was not completed
-    for this check, so the reported post-login state remains unverified. On recurrence, compare native auth status,
-    account identity and the widget's cached state after login before changing the launch path
 17. (low) Add a toggle for Claude Code's claude.ai push of permission prompts and questions
     (`inputNeededNotifEnabled`, off since 2026-11-04) next to the *Notify when* checkboxes. The key lives in
     `claude/settings.json` of bestcodename/ai, so a flip shows up there as a diff, like a `/config` change.
@@ -353,7 +347,8 @@ priority.
     keyboard focus is lost. A window rule by class does not work, because Konsole kept the class `org.kde.konsole`
     despite `--desktopfile`. It belongs into `open_terminal()`, so that `attach`, a click in the widget and `account
     launch` all use it; the desktop is the one named after the session, and without one the window opens in view as
-    today
+    today. Third time on 2026-12-30: two viewers of remote sessions opened on the desktop in view, one of them by
+    process number
 66. (high, proposal) A pace mode that keeps the 5h window at its tick and spreads the rest of the 7d window over the 5h
     windows left until its reset, including a last one, requested on 2026-12-02. Today `pace` blocks
     as soon as 7d is ahead of its tick, which halts all work for days once 7d ran ahead. Budget:

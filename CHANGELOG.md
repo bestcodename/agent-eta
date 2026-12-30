@@ -27,6 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- TODO 65, viewers on the wrong virtual desktop a third time
 - TODO 47, a sixth reminder left behind by an account move
 - TODO 68, stored trust of a parent folder covers a launch folder
 - tests: invented accounts and paths
@@ -38,6 +39,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Removed
 
 - TODO: inline effort estimates and account addresses (public repo)
+
+## [2.29.3] - 2026-12-30
+
+### Fixed
+
+- An account shows as logged in right after its login instead of up to five minutes later
 
 ## [2.29.2] - 2026-12-27
 

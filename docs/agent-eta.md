@@ -323,7 +323,8 @@ or erase a cached reading. A reproduction on 2026-10-14 showed that 50 newer rol
 valid Codex reading from the bounded reader. The cache regression covers that mechanism; its involvement in the
 reported multi-day disappearance remains unconfirmed.
 
-The first due listing schedules one background refresh. Refresh attempts are limited to one per five minutes,
+The first due listing schedules one background refresh. Refresh attempts are limited to one per five minutes, except
+after a login, when the credentials file of an account that is not known as logged in is newer than the last attempt,
 and an inherited file lock keeps every widget instance on the same worker. Native probes share a 30-second overall
 budget. Codex uses `account/read` and `account/rateLimits/read` through its private stdio app-server without starting
 or resuming a thread. Claude authentication uses `claude-account run NAME auth status --json`; Claude usage still
