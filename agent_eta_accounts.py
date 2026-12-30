@@ -19,6 +19,7 @@ from agent_eta_providers import (CLAUDE_WINDOWS, AccountError, claude_read, clau
                                  launch)
 
 REFRESH_SECONDS = 300
+CREDENTIALS = {"claude": ".credentials.json", "codex": "auth.json"}
 # A Claude usage reading older than this is renewed by a hidden CLI start (claude_usage_probe). An open CLI
 # rewrites it every 30 s (statusLine.refreshInterval), so a running session is never probed.
 PROBE_SECONDS = 900
@@ -225,11 +226,27 @@ class AccountStore:
 
     def _due(self, now):
         """Whether the throttle allows a refresh now, and if so mark it as attempted. Call under the worker lock."""
-        attempted = read_json(self.cache_path).get("refresh_attempted_at")
-        if attempted is not None and 0 <= now - attempted < REFRESH_SECONDS:
+        cache = read_json(self.cache_path)
+        attempted = cache.get("refresh_attempted_at")
+        if (attempted is not None and 0 <= now - attempted < REFRESH_SECONDS
+                and not self._login_since(attempted, now, cache.get("accounts", {}))):
             return False
         self.update(lambda cache: cache.update(refresh_attempted_at=now))
         return True
+
+    def _login_since(self, attempted, now, records):
+        """Whether an account that is not known as logged in got new credentials after the last refresh. Only the
+        time of the file counts, and each refresh moves `attempted`, so one login causes one refresh."""
+        for account in self.inventory():
+            if records.get(self.cache_key(account), {}).get("auth_state") == "authenticated":
+                continue
+            try:
+                written = (Path(account["directory"]) / CREDENTIALS[account["provider"]]).stat().st_mtime
+            except OSError:
+                continue
+            if attempted < written <= now:
+                return True
+        return False
 
     def _refresh(self, now):
         deadline = time.monotonic() + 30
