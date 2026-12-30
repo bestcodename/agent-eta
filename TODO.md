@@ -516,3 +516,10 @@ priority.
     account would take this one, so a reading must never replace one with a later answer time in the same window. The
     way it came back is not measured. Look first at a second source that is merged in, such as the other host or a
     session registry. Tests: an older reading of the same window is dropped, a new window is taken
+83. (next, bug) A focus click opens a second window beside an open one, found on 2026-12-30. `viewer()` in
+    `agent_eta_remote.py` compares the arguments of `ssh` one by one, so it misses a viewer whose remote command was
+    given as one string: `ssh -t HOST "agent-eta attach claude:ID || { ...; }"`. `ssh` joins its arguments with spaces
+    anyway, so both forms run the same command. Measured with one window of each form: the function returned the
+    process of the first and `None` for the second. Fix: join everything after the host with spaces on both sides,
+    then compare the first word by its basename and the rest exactly, with or without `HOLD`. Tests: both forms are
+    found, with and without `HOLD`, and another session, host or command is not
