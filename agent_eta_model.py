@@ -147,10 +147,17 @@ def holds_running_task(session):
     return any((task.get("holder") or {}).get("type") in RUNNING_HOLDERS for task in session["tasks"])
 
 
+def outlived(session):
+    """Whether a row stands only for tasks of a session whose process is gone. A resumed session
+    owns the tasks of its former process, so it is not meant here."""
+    return (session.get("gate_reason") == NO_RUNNING_SESSION
+            and any(task.get("session_ended") for task in session["tasks"]))
+
+
 def has_running_task(session):
     """Whether the session works in the background. A command that outlived its session reports to
     nobody, so it does not keep that session working."""
-    return not session.get("ended") and holds_running_task(session)
+    return not outlived(session) and holds_running_task(session)
 
 
 def stopped_before(session, task):
@@ -249,7 +256,7 @@ def activity_label(session):
         return QUESTION_OPEN_LABEL
     if session.get("awaits_reminder"):
         return REMINDER_LABEL
-    if session.get("ended") and holds_running_task(session):
+    if outlived(session) and holds_running_task(session):
         return ENDED_LABEL
     return STATE_LABELS.get(session["activity_state"], session["activity_state"])
 
@@ -626,8 +633,7 @@ def build_snapshot(*, now, sessions, tasks, usage=(), accounts=(), turns=None, h
                 "agent": task.get("agent"), "id": session.get("id"), "pid": session.get("pid"),
                 "name": task.get("session_name") or "-", "state": "unknown", "reported_state": "unknown",
                 "waiting_for": None, "since": task.get("started"), "cwd": task.get("cwd"), "tasks": [],
-                "key": key_text(key), "gate_reason": NO_RUNNING_SESSION,
-                "ended": bool(task.get("session_ended"))}
+                "key": key_text(key), "gate_reason": NO_RUNNING_SESSION}
             sessions.append(owner)
         owner["tasks"].append(task)
     for session in sessions:

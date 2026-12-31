@@ -441,7 +441,7 @@ and `list --json` publishes it as contract schema 1, which the widget validates 
 | `schema_version` | `1`. A listing without it makes the widget report "agent-eta CLI too old, update it" |
 | `labels` | the state and section labels, `question_open`, `reminder_pending` and `dormant_after` in seconds |
 | `sessions` | every session with `key`, `reported_state` as its agent reported it, `activity_state` as it effectively is, `activity_label`, `light` (`attention`, `caution`, `active`, `off`), `dormant`, `section`, its ETA fields, its task ids and `handoff`; a session of a remote host also has `host`, and its `tmux` navigation carries that `host` |
-| `tasks`, `usage`, `accounts` | the tasks, usage windows and accounts, each with a `key`; usage windows include `exhaustion` with a `state` and projected epoch `at`, or null when no timestamp applies |
+| `tasks`, `usage`, `accounts` | the tasks, usage windows and accounts, each with a `key`; a task has `session_ended` when the Claude Code process that started it is gone; usage windows include `exhaustion` with a `state` and projected epoch `at`, or null when no timestamp applies |
 | `summary` | the counts per state, `light`, `badge_count`, `status` and `progress_session_key` for the tray icon, over the local sessions and those of every fresh remote host |
 | `sections`, `usage_groups` | the display order, as lists of keys |
 | `notification_signals` | one signal per waiting, overdue or reset condition, with `key`, `kind`, `entity_key`, `active`, `edge`, `notify_on_new`, `dedupe_key` and `message_params`; a fresh remote host adds its waiting and overdue signals with `remote:<host>/` before `key`, `entity_key` and `dedupe_key` and its `host` in `message_params` |

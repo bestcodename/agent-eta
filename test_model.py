@@ -102,6 +102,12 @@ class Activity(unittest.TestCase):
         [found] = build(tasks=[task("wait", owner=session(pid=7), session_ended=False)]).sessions
         self.assertEqual((found["state"], found["section"]), ("working", 1))
 
+    def test_a_task_of_the_former_process_of_a_resumed_session_still_works(self):
+        resumed = session(pid=8, id="same", state="idle")
+        old = task("wait", owner=session(pid=7, id="same"), session_ended=True)
+        [found] = build(sessions=[resumed], tasks=[old]).sessions
+        self.assertEqual((found["key"], found["activity_state"]), ("claude:8", "working"))
+
     def test_a_reminder_of_an_ended_session_keeps_its_plain_label(self):
         [found] = build(tasks=[task("reminder", holder=None, owner=session(pid=7), session_ended=True)]).sessions
         self.assertEqual((found["state"], found["activity_label"]), ("unknown", "unknown"))
