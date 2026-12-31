@@ -40,6 +40,8 @@ STATE_LABELS = {"waiting": "waiting", "idle": "idle", "working": "working", "sto
 QUESTION_OPEN_LABEL = "working, question open"
 # The label of an idle session whose only open entries are reminders not due yet.
 REMINDER_LABEL = "idle, reminder pending"
+# The label of a row whose session ended while a command it started runs on.
+ENDED_LABEL = "session ended, task runs on"
 SECTION_TITLES = ("Needs you", "Working", "Stopped until a limit resets", "Dormant")
 # The semantic light of an activity state. The widget maps these to theme colours.
 STATE_LIGHTS = {"waiting": "attention", "idle": "caution", "working": "active", "stopped": "off",
@@ -140,9 +142,15 @@ def task_sort_key(row):
 
 # --- sessions -----------------------------------------------------------------------------
 
-def has_running_task(session):
+def holds_running_task(session):
     """The collectors have already checked these holders; a manual deadline alone proves no work."""
     return any((task.get("holder") or {}).get("type") in RUNNING_HOLDERS for task in session["tasks"])
+
+
+def has_running_task(session):
+    """Whether the session works in the background. A command that outlived its session reports to
+    nobody, so it does not keep that session working."""
+    return not session.get("ended") and holds_running_task(session)
 
 
 def stopped_before(session, task):
@@ -241,6 +249,8 @@ def activity_label(session):
         return QUESTION_OPEN_LABEL
     if session.get("awaits_reminder"):
         return REMINDER_LABEL
+    if session.get("ended") and holds_running_task(session):
+        return ENDED_LABEL
     return STATE_LABELS.get(session["activity_state"], session["activity_state"])
 
 
@@ -616,7 +626,8 @@ def build_snapshot(*, now, sessions, tasks, usage=(), accounts=(), turns=None, h
                 "agent": task.get("agent"), "id": session.get("id"), "pid": session.get("pid"),
                 "name": task.get("session_name") or "-", "state": "unknown", "reported_state": "unknown",
                 "waiting_for": None, "since": task.get("started"), "cwd": task.get("cwd"), "tasks": [],
-                "key": key_text(key), "gate_reason": NO_RUNNING_SESSION}
+                "key": key_text(key), "gate_reason": NO_RUNNING_SESSION,
+                "ended": bool(task.get("session_ended"))}
             sessions.append(owner)
         owner["tasks"].append(task)
     for session in sessions:

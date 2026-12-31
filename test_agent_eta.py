@@ -651,6 +651,20 @@ class Sessions(StateTest):
         self.assertEqual([(s["agent"], s["state"], len(s["tasks"])) for s in sessions], [("local", "working", 1)])
         self.assertIn("└ qwen on ai", eta.render_sessions(sessions, time.time()))
 
+    def test_a_command_that_outlived_its_claude_session_is_not_working(self):
+        holder = {"type": "pid", "pid": os.getpid(), "start": eta.proc_start(os.getpid())}
+        self.put("wait", agent="claude", eta=600, label="wait for the benchmark", holder=holder,
+                 session={"id": "closed", "name": "models", "pid": self.dead_pid()})
+        [session] = self.view()
+        self.assertEqual((session["state"], eta.section(session)), ("unknown", 0))
+        self.assertIn("session ended, task runs on", eta.render_sessions([session], time.time()))
+
+    def test_a_command_of_a_live_unregistered_claude_session_works(self):
+        holder = {"type": "pid", "pid": os.getpid(), "start": eta.proc_start(os.getpid())}
+        self.put("wait", agent="claude", eta=600, holder=holder, session={"id": "open", "pid": os.getpid()})
+        [session] = self.view()
+        self.assertEqual((session["state"], eta.section(session)), ("working", 1))
+
     def test_sec_manual_reminder_without_owner_is_unknown_and_preserved(self):
         now = time.time()
         entry = self.put("add-afa18602", agent="claude", eta=13 * 3600 + 37 * 60,

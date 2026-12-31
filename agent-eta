@@ -1399,11 +1399,19 @@ def visible(entry, now):
     return True
 
 
+def session_ended(entry):
+    """Whether the Claude Code process that started an entry is gone. Only Claude Code entries carry
+    the pid of their own session, a Codex thread has none."""
+    pid = (entry.get("session") or {}).get("pid")
+    return entry.get("agent") == "claude" and bool(pid) and not pid_alive(pid)
+
+
 def collect_tasks(directory, now):
     """Every task entry with a live holder that the list shows, named after its session."""
     entries = [entry for entry, _ in load_entries(directory, now) if visible(entry, now)]
     names = codex_thread_names() if any(e.get("agent") == "codex" for e in entries) else {}
-    return [dict(entry, session_name=session_name(entry, names)) for entry in entries]
+    return [dict(entry, session_name=session_name(entry, names), session_ended=session_ended(entry))
+            for entry in entries]
 
 
 def rows(directory, now):
