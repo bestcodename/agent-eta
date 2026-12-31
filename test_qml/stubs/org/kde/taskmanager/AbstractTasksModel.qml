@@ -4,6 +4,8 @@ import QtQuick
 QtObject {
     enum Role {
         AppPid = 300,
-        IsWindow = 301
+        IsWindow = 301,
+        VirtualDesktops = 302,
+        IsOnAllVirtualDesktops = 303
     }
 }

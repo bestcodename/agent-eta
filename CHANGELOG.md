@@ -42,6 +42,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - TODO: inline effort estimates and account addresses (public repo)
 
+## [2.29.6] - 2026-12-31
+
+### Fixed
+
+- The jump to a dsh session works again when the page title names a session, and it takes the window that shows it,
+  on the desktop in view first
+
 ## [2.29.5] - 2026-12-31
 
 ### Fixed

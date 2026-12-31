@@ -5,7 +5,7 @@ import org.kde.taskmanager as TaskManager
 import "../code/logic.mjs" as Logic
 
 // Raises the window a session runs in. A desktop Codex thread opens through its link in the Codex
-// app, a Codex CLI uses its terminal's window and tab, and dsh focuses its existing browser window.
+// app, a Codex CLI uses its terminal's window and tab, and dsh focuses the browser window that shows the session.
 // Any other session is matched by the pids agent-eta lists for it, its own and its ancestors',
 // against the pid of every window, since a terminal or an IDE owns the window. Konsole owns all its
 // windows in one process, so `agent-eta tab` first makes the session's tab current over D-Bus and
@@ -29,6 +29,10 @@ Item {
         groupMode: TaskManager.TasksModel.GroupDisabled
     }
 
+    TaskManager.VirtualDesktopInfo {
+        id: desktops
+    }
+
     function windows() {
         const found = [];
         for (let i = 0; i < tasks.count; i++) {
@@ -40,6 +44,9 @@ Item {
                 index: i,
                 pid: tasks.data(index, TaskManager.AbstractTasksModel.AppPid),
                 title: tasks.data(index, Qt.DisplayRole) || "",
+                current: !!tasks.data(index, TaskManager.AbstractTasksModel.IsOnAllVirtualDesktops)
+                    || Array.from(tasks.data(index, TaskManager.AbstractTasksModel.VirtualDesktops) || [])
+                        .some(desktop => String(desktop) === String(desktops.currentDesktop)),
             });
         }
         return found;
@@ -56,12 +63,11 @@ Item {
         }
     }
 
-    // The local dsh web UI has one shared title. An inactive browser tab cannot be
-    // identified by the window manager, so require a single visible title match.
+    // The window manager sees only the tab in front of a browser window, so a dsh page behind another tab stays
+    // out of reach.
     function dshWindow(session) {
         if (!session.web_url || (session.key || "").startsWith("remote:")) return -1;
-        const matches = windows().filter(window => /^DeepSeek Harness(?: [—–-] (?:Mozilla )?Firefox(?: ESR)?)?$/.test(window.title));
-        return matches.length === 1 ? matches[0].index : -1;
+        return Logic.pickDshWindow(windows(), session.name || "");
     }
 
     function unavailableReason(session) {
@@ -69,7 +75,7 @@ Item {
         if (target && target.kind === "unavailable") return target.reason;
         if (target && target.kind === "url") return "";
         if (target && target.kind === "tmux") return launcher && command ? "" : qsTr("The session launcher is unavailable.");
-        if (session.agent === "dsh") return dshWindow(session) >= 0 ? "" : qsTr("Select the dsh tab in one Firefox window.");
+        if (session.agent === "dsh") return dshWindow(session) >= 0 ? "" : qsTr("Bring the dsh tab to the front of its Firefox window.");
         return find(session) >= 0 ? "" : qsTr("The session's window is no longer available.");
     }
 

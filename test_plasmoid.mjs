@@ -286,6 +286,32 @@ test("the caption titles agent-eta tab reports pick among the windows of one Kon
     assert.equal(logic.pickWindow(windows, pids, "sec", ["", null]), 0);
 });
 
+test("a dsh page names its session in the window title", () => {
+    assert.equal(logic.dshTitle("Sim5 Controls — DeepSeek Harness — Mozilla Firefox"), "Sim5 Controls");
+    assert.equal(logic.dshTitle("A — B — DeepSeek Harness — Mozilla Firefox ESR"), "A — B");
+    assert.equal(logic.dshTitle("DeepSeek Harness — Mozilla Firefox"), "");
+    assert.equal(logic.dshTitle("DeepSeek Harness"), "");
+    assert.equal(logic.dshTitle("DeepSeek Harness release notes — Mozilla Firefox"), null);
+    assert.equal(logic.dshTitle(undefined), null);
+});
+
+test("a dsh jump takes the window with the session, then dsh in view, then the only dsh window", () => {
+    const window = (index, title, current) => ({index, title: title + "DeepSeek Harness — Mozilla Firefox", current});
+    const docs = window(0, "Docs — ", true);
+    const far = window(1, "Controls — ", false);
+    const near = window(2, "Controls — ", true);
+    const other = {index: 3, title: "WhatsApp — Mozilla Firefox", current: true};
+    assert.equal(logic.pickDshWindow([docs, far, near, other], "Controls"), 2);
+    assert.equal(logic.pickDshWindow([docs, far, other], "Controls"), 1);
+    assert.equal(logic.pickDshWindow([docs, far, other], "Benchmarks"), 0);
+    assert.equal(logic.pickDshWindow([far, other], "Benchmarks"), 1);
+    assert.equal(logic.pickDshWindow([far, window(4, "", false)], "Benchmarks"), -1);
+    assert.equal(logic.pickDshWindow([far, docs], "Contr…"), 1);
+    assert.equal(logic.pickDshWindow([far], ""), 1);
+    assert.equal(logic.pickDshWindow([other], "Controls"), -1);
+    assert.equal(logic.pickDshWindow(undefined, "Controls"), -1);
+});
+
 test("the tab call takes only real pids and its output only on success", () => {
     assert.equal(logic.tabCommand("agent-eta", [58107, 58086]), "agent-eta tab 58107 58086");
     assert.equal(logic.tabCommand("agent-eta", [0, -1, "1; rm", 1.5, 42]), "agent-eta tab 42");
