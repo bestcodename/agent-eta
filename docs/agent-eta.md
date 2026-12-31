@@ -227,7 +227,8 @@ end, because the registry reports `shell` instead of `idle` while a background s
 **dsh** (`@deepseek-ai/dsh`, here as `dsh web` through `ollama launch dsh`) needs no hook and no config change, because
 it logs every session itself. Each session is a folder
 `${DSH_HOME:-~/.dsh}/sessions/--<cwd>--/session-<uuid>/` with the log `session.v3.jsonl.zstd`, a series of zstd frames
-that `zstdcat` decodes into one JSON record per line. A process that has the session loaded holds `session.lock` in that
+that `zstdcat` decodes into one JSON record per line. dsh 0.4 continues it in `session.v4.jsonl.zstd` and keeps the old
+file, so the highest number counts. A process that has the session loaded holds `session.lock` in that
 folder open, so agent-eta lists exactly the sessions whose lock a running dsh holds, found through `/proc/<pid>/fd`, and
 the session disappears with its process. Archiving a session in the web UI does not unload it. dsh only adds its id
 to `global.archivedSessionIds` in `${DSH_HOME:-~/.dsh}/storages/workspace.json`, so agent-eta leaves out every id
