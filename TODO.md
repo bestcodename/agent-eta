@@ -523,3 +523,29 @@ priority.
     process of the first and `None` for the second. Fix: join everything after the host with spaces on both sides,
     then compare the first word by its basename and the rest exactly, with or without `HOLD`. Tests: both forms are
     found, with and without `HOLD`, and another session, host or command is not
+84. (next, bug) The notebook widget showed one task as three rows that do not agree, reported on 2026-12-31 around
+    05:20. Two session rows carried the same title, "low or lowest or remove completely (Branch)", on the desktop
+    host: one on the default claude account read "7h44 left" with `due 13:04` and a bar, the other on
+    a second account read "no ETA" with no bar, and the paced task row nested under the first read
+    "(waits until 10:34)" beside "7h44 left · 13:04". Each field has its own source and the three never agree on
+    one story:
+    - **The due.** `set_eta()` in `agent_eta_model.py` takes the limit reset, else the turn ETA, else the latest
+      task due, so the session row's 13:04 is the nested task's own due borrowed by the session. A task whose label
+      says it waits until 10:34 counting down to 13:04 reads as a contradiction unless the two fields mean wait-until
+      and due-after-wait on purpose; since 2.29.0 `pace --wait` moves a row's deadline behind the wait, so 13:04 may
+      be intended. Confirm what `pace --wait` wrote to `due` and `waiting_until` in the stored task entry, and whether
+      the row should show the wait, the due, or both
+    - **The "no ETA".** `etaText()` in `plasmoid/contents/code/logic.mjs` reads "no ETA" for a working session
+      without a due, so the second row means the session had no due source at all: no limit window for the account
+      at that moment, no turn ETA, no task. Check whether the second account's window was missing, stale or replaced
+      at 05:20 (the family of #82), or whether the session really had nothing to estimate from; a working session
+      that can never show an ETA is the same family as #64, where a wait on an exhausted account reads working
+    - **The identical titles.** The title comes from the session's own name (registry title or first prompt), not
+      from the account, so two sessions on one task look like duplicates and the account only appears in the detail
+      line. Decide whether the rows are two real sessions (different pids and accounts) or one session listed twice
+      (remote peer and local reader), and whether the account belongs beside the title when two sessions share one
+    Capture before fixing: `agent-eta list --json` from the notebook at the moment the rows look wrong, plus the
+    task and session entries and the account windows under the state directory for those sessions. Then settle the
+    intended semantics of a pace-wait row's due and of "no ETA" on a working session, and fix `set_eta()`,
+    `etaText()` and `TaskRow.qml` to match. Tests: a pace-wait row shows its wait and its due consistently, a
+    working session with a limit window never reads "no ETA", and two sessions sharing a title stay tellable apart
