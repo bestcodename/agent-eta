@@ -18,7 +18,7 @@ DSH_LOCK = "session.lock"
 DSH_WORKSPACE = os.path.join("storages", "workspace.json")
 DSH_PORT = 3080
 DSH_CACHE = "dsh-cache.json"
-DSH_CACHE_VERSION = 1
+DSH_CACHE_VERSION = 2
 DSH_DECODE_TIMEOUT = 10
 # dsh tools that wait for the user while their call is open, and what the list calls the wait.
 DSH_WAITING_TOOLS = {"ask_user_question": "question", "exit_plan_mode": "plan approval"}
@@ -136,11 +136,15 @@ def dsh_summary(records):
     that ended with an error, at its token limit or blocked waits for the next prompt, and
     anything else is idle. A retry of the model call inside an open turn becomes its reason, so
     a slow turn says why.
+
+    A session without a title, a goal, a prompt and a turn is a draft: the web UI creates it on
+    "New session", before anything is sent.
     """
     header = records[0] if records[0].get("type") == "session" else {}
     since = (header.get("createdAt") or 0) / 1000 or None
     title = goal = prompt = model = None
     turn = retry = ended = None
+    started = False
     calls, approvals = {}, {}
     for record in records:
         kind, data = record.get("type"), record.get("data") or {}
@@ -148,7 +152,7 @@ def dsh_summary(records):
             continue
         at = (record.get("time") or 0) / 1000 or since
         if kind == "turn/start":
-            turn, retry, ended = at, None, None
+            turn, retry, ended, started = at, None, None, True
         elif kind == "turn/end":
             turn, retry, ended = None, None, (data.get("reason") or {}, at)
             calls.clear()
@@ -199,12 +203,13 @@ def dsh_summary(records):
             for call_id, (name, arguments, at) in calls.items() if name == "bash"]
     return {"id": header.get("id"), "cwd": header.get("cwd"),
             "title": first_line(title) or first_line(goal) or first_line(prompt), "model": model,
-            "state": state, "waiting_for": waiting_for, "since": since, "failed": failed, "bash": bash}
+            "state": state, "waiting_for": waiting_for, "since": since, "failed": failed, "bash": bash,
+            "draft": not (started or title or goal or prompt)}
 
 
 def dsh_sessions(directory, now):
-    """Every dsh session a running dsh process has loaded and nobody archived, and the bash calls
-    running in them as tasks without an ETA. A log is decoded again only once its size or mtime has changed, and
+    """Every dsh session a running dsh process has loaded and nobody archived, without unsent drafts, and the
+    bash calls running in them as tasks without an ETA. A log is decoded again only once its size or mtime has changed, and
     what it said is kept in the state directory meanwhile, so a poll every two seconds costs no
     decoding while a session sits still."""
     loaded = dsh_processes()
@@ -232,6 +237,8 @@ def dsh_sessions(directory, now):
                 continue
             summary = dsh_summary(records)
         logs[log] = {"signature": signature, "summary": summary}
+        if summary.get("draft"):
+            continue
         session_id = summary.get("id") or os.path.basename(folder)
         name = summary.get("title") or os.path.basename(summary.get("cwd") or "") or "-"
         sessions.append({

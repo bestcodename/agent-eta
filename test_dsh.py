@@ -173,7 +173,7 @@ class Sessions(StateTest):
     def test_a_session_archived_in_the_web_ui_is_left_out_though_dsh_keeps_it_loaded(self):
         now = time.time()
         archived = self.write_log("session-1", [record("turn/start", now - 120, turn=1), bash("c-1", now - 60)])
-        kept = self.write_log("session-2", [], cwd="/work/other")
+        kept = self.write_log("session-2", [record("turn/start", now - 90, turn=1)], cwd="/work/other")
         self.load(archived, kept)
         workspace = self.dsh / "storages" / "workspace.json"
         workspace.parent.mkdir()
@@ -185,6 +185,15 @@ class Sessions(StateTest):
         self.assertEqual(sorted(s["id"] for s in self.view(now)), ["session-1", "session-2"])
         workspace.write_text("not json")
         self.assertEqual(len(self.view(now)), 2)
+
+    def test_a_draft_nobody_sent_anything_to_is_left_out_until_its_first_turn(self):
+        now = time.time()
+        opened = [record("permission/preset", now - 60, preset="workspace-write"),
+                  record("approval/policy", now - 60, policy="ask")]
+        self.load(self.write_log("session-1", opened))
+        self.assertEqual(self.view(now), [])
+        self.write_log("session-1", opened + [record("turn/start", now - 5, turn=1)])
+        self.assertEqual([(s["id"], s["state"]) for s in self.view(now)], [("session-1", "working")])
 
     def test_add_from_a_dsh_shell_attaches_to_its_session(self):
         folder = self.write_log("session-1", [record("turn/start", time.time() - 60, turn=1)])

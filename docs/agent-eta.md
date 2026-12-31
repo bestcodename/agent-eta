@@ -231,8 +231,9 @@ that `zstdcat` decodes into one JSON record per line. A process that has the ses
 folder open, so agent-eta lists exactly the sessions whose lock a running dsh holds, found through `/proc/<pid>/fd`, and
 the session disappears with its process. Archiving a session in the web UI does not unload it. dsh only adds its id
 to `global.archivedSessionIds` in `${DSH_HOME:-~/.dsh}/storages/workspace.json`, so agent-eta leaves out every id
-listed there, together with its bash calls, and an unarchived session comes back. The state comes from the records in
-this order.
+listed there, together with its bash calls, and an unarchived session comes back. "New session" in the web UI creates
+a loaded session before anything is sent, so one without a title, a goal, a prompt and a turn stays out until its first
+turn. The state comes from the records in this order.
 
 1. An `approval/asked` without its `approval/decided` waits, shown as `(permission)`.
 2. An open `ask_user_question` call waits as `(question)`, an open `exit_plan_mode` call as `(plan approval)`.
