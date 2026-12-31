@@ -5,14 +5,16 @@ agent-eta lists them like Claude Code sessions and their bash calls as tasks.
 
 import json
 import os
+import re
 import subprocess
 
 from agent_eta_model import clip
 from agent_eta_store import read_json, safe_id, sub_dir, write_atomic
 
 # dsh keeps each session as a zstd-compressed event log next to a lock file, which the process
-# that has the session loaded holds open. Measured on @deepseek-ai/dsh 0.1.5-rc.2 on 2026-10-05.
-DSH_LOG = "session.v3.jsonl.zstd"
+# that has the session loaded holds open. An update of dsh continues a session in a log with a higher number and
+# leaves the old one beside it. Measured on @deepseek-ai/dsh 0.1.5-rc.2 (v3) and 0.4.0-rc.2 (v4).
+DSH_LOG = re.compile(r"session\.v(\d+)\.jsonl\.zstd")
 DSH_LOCK = "session.lock"
 # Where the web UI keeps its session list. Archiving a session only adds its id here, and dsh keeps it loaded.
 DSH_WORKSPACE = os.path.join("storages", "workspace.json")
@@ -42,7 +44,10 @@ def dsh_archived():
 
 
 def is_dsh(argv):
-    """Whether a command line runs the dsh CLI, as `node /usr/local/bin/dsh …` or straight."""
+    """Whether a command line runs the dsh CLI, as `node /usr/local/bin/dsh …`, behind a module that node loads
+    first (`node --import x.mjs …`), or straight."""
+    if argv[1:2] == ["--import"]:
+        argv = argv[:1] + argv[3:]
     return any(arg == "dsh" or arg.endswith("/dsh") or arg.endswith("/@deepseek-ai/dsh/lib/bin.js")
                for arg in argv[:2])
 
@@ -94,6 +99,15 @@ def dsh_processes(proc="/proc"):
             if target.startswith(root) and os.path.basename(target) == DSH_LOCK:
                 found[os.path.dirname(target)] = (int(name), url)
     return found
+
+
+def dsh_log_path(folder):
+    """The newest log generation in a session folder, or None."""
+    try:
+        found = [match for match in map(DSH_LOG.fullmatch, os.listdir(folder)) if match]
+    except OSError:
+        return None
+    return os.path.join(folder, max(found, key=lambda match: int(match[1]))[0]) if found else None
 
 
 def dsh_log(path):
@@ -223,10 +237,12 @@ def dsh_sessions(directory, now):
     for folder, (pid, url) in sorted(loaded.items()):
         if os.path.basename(folder) in archived:
             continue
-        log = os.path.join(folder, DSH_LOG)
+        log = dsh_log_path(folder)
         try:
-            info = os.stat(log)
+            info = os.stat(log) if log else None
         except OSError:
+            info = None
+        if info is None:
             continue
         signature = [info.st_size, info.st_mtime_ns]
         entry = known.get(log) or {}

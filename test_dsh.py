@@ -120,16 +120,20 @@ class CommandLine(unittest.TestCase):
                          "http://localhost:4000/")
         self.assertIsNone(eta.dsh_web_url(["node", "/usr/local/bin/dsh", "--profile", "headless", "task"]))
         self.assertFalse(eta.is_dsh(["node", "/srv/app.js", "dsh"]))
+        preloaded = ["node", "--import", "/x/limits.mjs", "/usr/local/lib/node_modules/@deepseek-ai/dsh/lib/bin.js", "web", "--port", "3081"]
+        self.assertTrue(eta.is_dsh(preloaded))
+        self.assertEqual(eta.dsh_web_url(preloaded), "http://127.0.0.1:3081/")
+        self.assertFalse(eta.is_dsh(["node", "--import", "/x/dsh", "/srv/app.js"]))
 
 
 @unittest.skipUnless(shutil.which("zstd") and shutil.which("zstdcat"), "zstd is not installed")
 class Sessions(StateTest):
-    def write_log(self, session_id, records, cwd="/work/shop"):
+    def write_log(self, session_id, records, cwd="/work/shop", name="session.v3.jsonl.zstd"):
         """A session folder as dsh writes it, with the log as one zstd frame per record."""
         folder = self.dsh / "sessions" / ("-" + cwd.replace("/", "-") + "--") / session_id
         folder.mkdir(parents=True, exist_ok=True)
         (folder / eta.DSH_LOCK).touch()
-        with open(folder / eta.DSH_LOG, "wb") as handle:
+        with open(folder / name, "wb") as handle:
             for line in [header(session_id, time.time() - 900, cwd)] + records:
                 handle.write(subprocess.run(["zstd", "-q", "-c"], input=(json.dumps(line) + "\n").encode(),
                                             capture_output=True, check=True).stdout)
@@ -206,11 +210,22 @@ class Sessions(StateTest):
         self.assertEqual([t["label"] for t in session["tasks"]], ["CI"])
         self.assertEqual(session["eta_source"], "tasks")
 
+    def test_an_updated_dsh_continues_a_session_in_a_newer_log(self):
+        working = [record("turn/start", time.time() - 60, turn=1)]
+        folder = self.write_log("session-1", working)
+        self.load(folder)
+        self.assertEqual(self.view()[0]["state"], "working")
+        done = working + [record("turn/end", time.time() - 30, turn=1, reason={"kind": "completed"})]
+        self.write_log("session-1", done, name="session.v10.jsonl.zstd")
+        self.write_log("session-1", working, name="session.v4.jsonl.zstd")
+        (folder / "session.v11.jsonl.zstd.tmp").touch()
+        self.assertEqual(self.view()[0]["state"], "idle")
+
     def test_a_log_is_decoded_again_only_once_it_changed(self):
         folder = self.write_log("session-1", [record("turn/start", time.time() - 60, turn=1)])
         self.load(folder)
         self.assertEqual(self.view()[0]["state"], "working")
-        log = folder / eta.DSH_LOG
+        log = folder / "session.v3.jsonl.zstd"
         info = log.stat()
         # Same size and mtime: the cached summary stands, even though the bytes say otherwise.
         log.write_bytes(b"x" * info.st_size)

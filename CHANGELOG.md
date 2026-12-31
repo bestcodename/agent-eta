@@ -42,6 +42,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - TODO: inline effort estimates and account addresses (public repo)
 
+## [2.29.7] - 2026-12-31
+
+### Fixed
+
+- Sessions of dsh 0.4 are listed, whose logs carry a new version number in their name
+- A dsh that node starts behind a preloaded module (`node --import …`) is recognised
+
 ## [2.29.6] - 2026-12-31
 
 ### Fixed
