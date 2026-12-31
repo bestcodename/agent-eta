@@ -41,6 +41,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - TODO: inline effort estimates and account addresses (public repo)
 
+## [2.29.5] - 2026-12-31
+
+### Fixed
+
+- A dsh session opened with "New session" and never used no longer stands at the top of the list
+
 ## [2.29.4] - 2026-12-31
 
 ### Changed
