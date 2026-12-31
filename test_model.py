@@ -87,6 +87,31 @@ class Activity(unittest.TestCase):
         self.assertEqual((found["state"], found["activity_state"], found["section"]), ("unknown", "unknown", 0))
         self.assertEqual((snap.summary["working"], snap.summary["live"], snap.summary["light"]), (0, 0, "off"))
 
+    def test_a_task_that_outlived_its_session_is_shown_but_does_not_work(self):
+        gone = session(pid=7, state="idle")
+        for holder in ("pid", "lock", "pair"):
+            with self.subTest(holder=holder):
+                snap = build(tasks=[task("wait", holder=holder, owner=gone, session_ended=True)])
+                [found] = snap.sessions
+                self.assertEqual((found["state"], found["activity_state"], found["section"], found["light"]),
+                                 ("unknown", "unknown", 0, "off"))
+                self.assertEqual(found["activity_label"], "session ended, task runs on")
+                self.assertEqual((snap.summary["working"], snap.summary["light"]), (0, "off"))
+
+    def test_a_task_whose_session_is_not_registered_but_alive_still_works(self):
+        [found] = build(tasks=[task("wait", owner=session(pid=7), session_ended=False)]).sessions
+        self.assertEqual((found["state"], found["section"]), ("working", 1))
+
+    def test_a_task_of_the_former_process_of_a_resumed_session_still_works(self):
+        resumed = session(pid=8, id="same", state="idle")
+        old = task("wait", owner=session(pid=7, id="same"), session_ended=True)
+        [found] = build(sessions=[resumed], tasks=[old]).sessions
+        self.assertEqual((found["key"], found["activity_state"]), ("claude:8", "working"))
+
+    def test_a_reminder_of_an_ended_session_keeps_its_plain_label(self):
+        [found] = build(tasks=[task("reminder", holder=None, owner=session(pid=7), session_ended=True)]).sessions
+        self.assertEqual((found["state"], found["activity_label"]), ("unknown", "unknown"))
+
     def test_a_task_of_a_resumed_claude_session_joins_it_under_its_new_pid(self):
         before = session(pid=100, state="idle")
         resumed = session(pid=200, state="waiting", id=before["id"])

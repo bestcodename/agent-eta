@@ -43,6 +43,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - TODO: inline effort estimates and account addresses (public repo)
 
+## [2.29.8] - 2026-12-31
+
+### Fixed
+
+- A command that outlives its closed Claude Code session no longer keeps the row working. The row stands grey under
+  Needs you as "session ended, task runs on"
+
 ## [2.29.7] - 2026-12-31
 
 ### Fixed
