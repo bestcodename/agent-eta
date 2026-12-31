@@ -286,12 +286,21 @@ priority.
     applied by the CLI `percent()` and the widget `percent()` to fractional readings only. The block cutoff keeps
     comparing the whole percent, so a shown `98.97%` against a 99 % cutoff still counts as blocked
 
-56. (proposal) The managed tmux server keeps a dead `SSH_AUTH_SOCK`, measured on 2026-12-01.
+56. (high, bug) The managed tmux server keeps a dead `SSH_AUTH_SOCK`, measured on 2026-12-01 and again on
+    2026-12-31.
     Started from an SSH session, the server holds that session's forwarded agent socket (`/tmp/ssh-*`) in its
     global environment, so every later agent session fails ssh and git push with `Permission denied (publickey)`
     once the connection ends. Both hosts were affected: the notebook's server started 2026-12-01 00:10:12, the
     desktop's 2026-11-30 23:17:51, and both sockets were gone. Proposal: point it at the host's own agent
     (`/run/user/1000/openssh_agent`) when the server starts
+    Second occurrence: the server started over SSH on 2026-12-31 at 13:09:56. All panes had the socket of that
+    connection, which was gone, while the host's own agent held the keys. `ssh` failed after `Server accepts key`,
+    which reads like a server problem. Cause: the launch in `agent_eta_tmux.py` passes every variable of the
+    calling shell to `systemd-run` as `--setenv`, except those in `INHERITED` and `SERVICE_CONTEXT`. Fix: take
+    `SSH_AUTH_SOCK` from the user manager's environment there. `update-environment` lists it by default, so a client
+    that creates a session over SSH can bring its own socket back; drop it from that option in the managed
+    configuration. Test: start the server with a forwarded socket, end the connection, compare the socket in a new
+    pane
 
 59. (proposal, test) Four tmux tests fail when the suite runs over SSH on the notebook, seen on 2026-12-01.
     `test_tmux.ServerUnit` (three viewer tests) and

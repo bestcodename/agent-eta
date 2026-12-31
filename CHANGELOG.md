@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- TODO 56, second occurrence, cause and fix of the dead agent socket, high priority
 - TODO 84, one task shown as three rows that do not agree
 - TODO 65, every window opens directly on its virtual desktop, tested way with a KWin script, high priority
 - TODO 83, a focus click misses an SSH viewer whose remote command is one string
