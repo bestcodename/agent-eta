@@ -573,6 +573,26 @@ export function pickWindow(windows, pids, projectName, titles) {
     return -1;
 }
 
+// The session a Firefox window shows in the dsh web UI, "" for a page without one, or null for any other window.
+// dsh titles its page "<session> — DeepSeek Harness", and Firefox adds its own name behind that.
+export function dshTitle(title) {
+    const found = /^(?:(.+) — )?DeepSeek Harness(?: [—–-] (?:Mozilla )?Firefox(?: ESR)?)?$/.exec(String(title || ""));
+    return found ? found[1] || "" : null;
+}
+
+// The window to raise for a dsh session, or -1. One that shows the session wins, on the desktop in view before any
+// other. Without one, dsh in the desktop in view or in the only dsh window comes up, where the session is one click
+// away. Several others are a guess, so none of them is taken. agent-eta ends a long name with "…".
+export function pickDshWindow(windows, name) {
+    const pages = (windows || []).filter(window => dshTitle(window.title) !== null);
+    const long = String(name || "").endsWith("…");
+    const shows = title => !!name && (long ? title.startsWith(name.slice(0, -1)) : title === name);
+    const showing = pages.filter(window => shows(dshTitle(window.title)));
+    const chosen = showing.find(window => window.current) || showing[0] || pages.find(window => window.current)
+        || (pages.length === 1 ? pages[0] : null);
+    return chosen ? chosen.index : -1;
+}
+
 // The `agent-eta tab` call that makes a session's Konsole tab current, or "" for a session without pids.
 export function tabCommand(command, pids) {
     const numbers = (pids || []).filter(pid => Number.isInteger(pid) && pid > 0);

@@ -23,6 +23,12 @@ QtObject {
         if (role === AbstractTasksModel.IsWindow) {
             return window.isWindow !== false;
         }
+        if (role === AbstractTasksModel.VirtualDesktops) {
+            return window.desktops || [];
+        }
+        if (role === AbstractTasksModel.IsOnAllVirtualDesktops) {
+            return window.everywhere === true;
+        }
         return role === Qt.DisplayRole ? window.title : undefined;
     }
 

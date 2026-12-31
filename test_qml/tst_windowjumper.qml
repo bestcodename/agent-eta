@@ -150,6 +150,21 @@ TestCase {
         compare(launcher.commands, []);
     }
 
+    function test_dsh_raises_the_window_that_shows_the_session_on_the_desktop_in_view_first() {
+        const page = (title, desktop) => ({pid: 123, title: title + " — DeepSeek Harness — Mozilla Firefox", desktops: [desktop]});
+        const controls = {agent: "dsh", name: "Sim5 Controls", web_url: "http://127.0.0.1:3080/"};
+        TaskFixture.windows = [page("Docs", "desk-1"), page("Sim5 Controls", "desk-2"), page("Sim5 Controls", "desk-3")];
+        verify(jumper.jump(controls));
+        TaskFixture.currentDesktop = "desk-3";
+        verify(jumper.jump(controls));
+        TaskFixture.currentDesktop = "desk-1";
+        verify(jumper.jump(Object.assign({}, controls, {name: "Not open"})));
+        TaskFixture.currentDesktop = "desk-9";
+        verify(!jumper.jump(Object.assign({}, controls, {name: "Not open"})));
+        compare(TaskFixture.activated, [1, 2, 0]);
+        compare(urls, []);
+    }
+
     function test_tmux_navigation_selects_and_raises_an_attachment_for_both_providers() {
         for (const agent of ["claude", "codex"]) {
             init();
