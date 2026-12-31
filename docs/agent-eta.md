@@ -890,8 +890,9 @@ and what the hook did. The command text never goes there. The log rotates at 256
     Konsole tab the call exits 1 and the jump goes on as before. Every PhpStorm window belongs to the same process, so
     among several it takes the one whose title starts with `project_name`. A standalone Codex CLI session follows
     the same terminal route; without a matching window its jump is disabled. For a desktop Codex thread
-    it is *Open thread in Codex*, which opens `codex://threads/<id>` in the ChatGPT app. For a dsh session it is *Open
-    dsh web UI*, which opens the `web_url` of its process, for example `http://127.0.0.1:3080/`.
+    it is *Open thread in Codex*, which opens `codex://threads/<id>` in the ChatGPT app. For a local dsh session, *Focus existing dsh window* activates the single
+    Firefox window whose selected tab shows DeepSeek Harness. The shared web UI chooses the session. When the
+    tab is in the background or several windows match, select the intended tab manually.
     A Codex shared server or remote execution host without a proven local UI association has an unavailable jump
     with its reason in the menu. Clicking its row keeps the popup open and shows the reason in the footer.
     There is no client selector or terminal picker. A server's own terminal is not assumed to display its threads,

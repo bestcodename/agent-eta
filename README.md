@@ -106,6 +106,7 @@ own. `"viewer_duplicates": true` in `~/.config/agent-eta/config.json` allows dup
 Remote navigation reuses matching SSH viewers opened manually with `agent-eta` on PATH or through a full path.
 An idle session whose only open entries are reminders not due yet is listed with the working sessions;
 `"reminder_sessions": "needs_you"` in the same file keeps it under Needs you.
+For local dsh, select the DeepSeek Harness tab in one Firefox window. The widget focuses that existing window.
 Existing desktop threads open in the app. Unmanaged CLI sessions remain visible but must be closed and resumed with
 `agent-eta account launch ACCOUNT --cli --resume SESSION_ID --directory DIR` before cross-provider handoff.
 Resuming a session with a live writer is refused; a session that only an open ETA keeps listed has none.

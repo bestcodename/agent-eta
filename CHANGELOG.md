@@ -41,6 +41,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - TODO: inline effort estimates and account addresses (public repo)
 
+## [2.29.4] - 2026-12-31
+
+### Changed
+
+- The dsh action focuses a single existing DeepSeek Harness window.
+
 ## [2.29.3] - 2026-12-30
 
 ### Fixed

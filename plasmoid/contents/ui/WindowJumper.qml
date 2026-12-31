@@ -5,7 +5,7 @@ import org.kde.taskmanager as TaskManager
 import "../code/logic.mjs" as Logic
 
 // Raises the window a session runs in. A desktop Codex thread opens through its link in the Codex
-// app, a Codex CLI uses its terminal's window and tab, and a dsh session opens the dsh web UI.
+// app, a Codex CLI uses its terminal's window and tab, and dsh focuses its existing browser window.
 // Any other session is matched by the pids agent-eta lists for it, its own and its ancestors',
 // against the pid of every window, since a terminal or an IDE owns the window. Konsole owns all its
 // windows in one process, so `agent-eta tab` first makes the session's tab current over D-Bus and
@@ -56,12 +56,20 @@ Item {
         }
     }
 
+    // The local dsh web UI has one shared title. An inactive browser tab cannot be
+    // identified by the window manager, so require a single visible title match.
+    function dshWindow(session) {
+        if (!session.web_url || (session.key || "").startsWith("remote:")) return -1;
+        const matches = windows().filter(window => /^DeepSeek Harness(?: [—–-] (?:Mozilla )?Firefox(?: ESR)?)?$/.test(window.title));
+        return matches.length === 1 ? matches[0].index : -1;
+    }
+
     function unavailableReason(session) {
         const target = Logic.codexNavigation(session);
         if (target && target.kind === "unavailable") return target.reason;
         if (target && target.kind === "url") return "";
         if (target && target.kind === "tmux") return launcher && command ? "" : qsTr("The session launcher is unavailable.");
-        if (session.agent === "dsh") return session.web_url ? "" : qsTr("No dsh web address is available.");
+        if (session.agent === "dsh") return dshWindow(session) >= 0 ? "" : qsTr("Select the dsh tab in one Firefox window.");
         return find(session) >= 0 ? "" : qsTr("The session's window is no longer available.");
     }
 
@@ -69,9 +77,13 @@ Item {
         return unavailableReason(session) === "";
     }
 
-    // dsh serves no link to a single session, so its jump opens the web UI, which keeps its sign-in
-    // in a browser cookie for 30 days.
     function jump(session) {
+        if (session.agent === "dsh") {
+            const index = dshWindow(session);
+            if (index < 0) return false;
+            tasks.requestActivate(tasks.makeModelIndex(index));
+            return true;
+        }
         if (!canJump(session)) return false;
         const target = Logic.codexNavigation(session);
         if (target && target.kind === "url") {
@@ -91,9 +103,6 @@ Item {
                 } catch (_) {}
             });
             return true;
-        }
-        if (session.agent === "dsh") {
-            return !!session.web_url && openUrl(session.web_url);
         }
         // Outside Konsole the tab call fails fast and the jump runs on pids and the project name.
         const tab = launcher && command ? Logic.tabCommand(command, session.pids) : "";

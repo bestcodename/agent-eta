@@ -131,15 +131,25 @@ TestCase {
         compare(TaskFixture.activated, []);
     }
 
-    function test_dsh_opens_its_web_link_and_runs_nothing() {
-        verify(!jumper.canJump({agent: "dsh"}));
+    function test_dsh_only_activates_one_existing_window() {
+        const dsh = {agent: "dsh", web_url: "http://127.0.0.1:3080/"};
+        verify(!jumper.canJump(dsh));
+        verify(!jumper.jump(dsh));
+        const browser = {pid: 123, title: "DeepSeek Harness — Mozilla Firefox"};
+        TaskFixture.windows = [konsole[0], browser];
         verify(!jumper.jump({agent: "dsh"}));
-        verify(jumper.canJump({agent: "dsh", web_url: "http://127.0.0.1:3080/"}));
-        verify(jumper.jump({agent: "dsh", web_url: "http://127.0.0.1:3080/"}));
-        compare(urls, ["http://127.0.0.1:3080/"]);
+        verify(!jumper.jump({agent: "dsh", web_url: dsh.web_url, key: "remote:lab/dsh:1"}));
+        verify(jumper.canJump(dsh));
+        verify(jumper.jump(dsh));
+        verify(jumper.jump(dsh));
+        TaskFixture.windows = [browser, browser];
+        verify(!jumper.canJump(dsh));
+        verify(!jumper.jump(dsh));
+        compare(TaskFixture.activated, [1, 1]);
+        compare(urls, []);
         compare(launcher.commands, []);
-        compare(TaskFixture.activated, []);
     }
+
     function test_tmux_navigation_selects_and_raises_an_attachment_for_both_providers() {
         for (const agent of ["claude", "codex"]) {
             init();
