@@ -549,3 +549,14 @@ priority.
     intended semantics of a pace-wait row's due and of "no ETA" on a working session, and fix `set_eta()`,
     `etaText()` and `TaskRow.qml` to match. Tests: a pace-wait row shows its wait and its due consistently, a
     working session with a limit window never reads "no ETA", and two sessions sharing a title stay tellable apart
+85. (next, bug) A label keeps half a bracket when text follows the ETA in it, seen on 2026-12-31 in two rows. The
+    description `Wait until the host is back (ETA ca. 5 minutes after the password)` shows as `Wait until the host is
+    back ( after the password)`. `strip_eta()` in `agent-eta` cuts the span `find_eta()` returns and then removes only
+    brackets that are empty. Fix: when the ETA opens a bracket, drop the text up to its closing bracket too, or at least
+    the space after the opening one; decide which reads better. Tests: ETA alone in a bracket, ETA first with text
+    behind it, text before the ETA, square brackets, and no bracket at all
+86. (proposal) A session that another one took over keeps its own row, seen on 2026-12-31. A Claude session took over a
+    dsh session of the same title, and the list showed two working rows for one task until the dsh turn was cancelled and
+    the session archived by hand. dsh went on because nothing told it about the takeover. Weigh a takeover command that
+    cancels the turn of the source, archives it and links both rows, against a hint in the row alone. Related: 84, which
+    covers equal titles
